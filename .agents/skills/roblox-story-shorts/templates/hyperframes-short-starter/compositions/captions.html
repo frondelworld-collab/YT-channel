@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Captions Sub-Composition</title>
+  </head>
+  <body>
+    <template>
+      <style>
+        @import url("https://fonts.googleapis.com/css2?family=Inter:wght@800&family=Montserrat:wght@800&display=swap");
+        #root {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+        }
+        #caption-slot {
+          position: absolute;
+          left: 0;
+          top: 70%;
+          width: 100%;
+          padding: 0 48px;
+          transform: translateY(-50%);
+          text-align: center;
+        }
+        #caption-word {
+          display: inline-block;
+          font-family: "Montserrat", "Inter", "Arial Black", sans-serif;
+          font-weight: 800;
+          font-size: 66px;
+          line-height: 1.04;
+          color: #ffffff;
+          -webkit-text-stroke: 5.5px #000000;
+          paint-order: stroke fill;
+          text-shadow: 0 5px 14px rgba(0, 0, 0, 0.85);
+          letter-spacing: -0.01em;
+          transform-origin: center center;
+        }
+      </style>
+
+      <div id="root" data-composition-id="captions" data-start="0" data-duration="7.6" data-width="1080" data-height="1440" data-fps="60">
+        <div id="caption-slot">
+          <span id="caption-word">In</span>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+      <script type="module">
+        import { IS_BASEPLATE, SPEAKERS_BASEPLATE } from "./scripts/config.js";
+
+        // Complete Beat 1 verbatim opener timelines (zero blank >480ms tail!)
+        const WORDS_WUIBY = [
+          { text: "In", start: 0.00, end: 0.20, speaker: "narrator" },
+          { text: "this", start: 0.20, end: 0.40, speaker: "narrator" },
+          { text: "world,", start: 0.40, end: 0.86, speaker: "narrator" },
+          { text: "a", start: 1.14, end: 1.28, speaker: "narrator" },
+          { text: "giant", start: 1.28, end: 1.66, speaker: "narrator" },
+          { text: "walks", start: 1.66, end: 1.98, speaker: "narrator" },
+          { text: "across", start: 1.98, end: 2.30, speaker: "narrator" },
+          { text: "the", start: 2.30, end: 2.42, speaker: "narrator" },
+          { text: "earth", start: 2.42, end: 2.66, speaker: "narrator" },
+          { text: "forever.", start: 2.66, end: 2.98, speaker: "narrator" },
+          { text: "It", start: 3.12, end: 3.28, speaker: "narrator" },
+          { text: "takes", start: 3.28, end: 3.60, speaker: "narrator" },
+          { text: "one", start: 3.60, end: 3.84, speaker: "narrator" },
+          { text: "step", start: 3.84, end: 4.18, speaker: "narrator" },
+          { text: "every", start: 4.18, end: 4.46, speaker: "narrator" },
+          { text: "hundred", start: 4.46, end: 4.82, speaker: "narrator" },
+          { text: "days.", start: 4.82, end: 5.20, speaker: "narrator" },
+          { text: "And", start: 5.44, end: 5.66, speaker: "narrator" },
+          { text: "tomorrow,", start: 5.66, end: 6.18, speaker: "narrator" },
+          { text: "its", start: 6.44, end: 6.62, speaker: "narrator" },
+          { text: "foot", start: 6.62, end: 6.88, speaker: "narrator" },
+          { text: "comes", start: 6.88, end: 7.08, speaker: "narrator" },
+          { text: "down", start: 7.08, end: 7.26, speaker: "narrator" },
+          { text: "on", start: 7.26, end: 7.36, speaker: "narrator" },
+          { text: "my", start: 7.36, end: 7.46, speaker: "narrator" },
+          { text: "town.", start: 7.46, end: 7.60, speaker: "narrator" }
+        ];
+
+        const WORDS_BASEPLATE = [
+          { text: "In", start: 0.00, end: 0.16, speaker: "narrator", avoidY: 75 },
+          { text: "this", start: 0.16, end: 0.34, speaker: "narrator", avoidY: 75 },
+          { text: "town,", start: 0.34, end: 0.68, speaker: "narrator", avoidY: 75 },
+          { text: "a", start: 0.88, end: 1.00, speaker: "narrator" },
+          { text: "monster", start: 1.00, end: 1.38, speaker: "narrator" },
+          { text: "lets", start: 1.38, end: 1.62, speaker: "narrator" },
+          { text: "you", start: 1.62, end: 1.80, speaker: "narrator" },
+          { text: "pick", start: 1.80, end: 2.04, speaker: "narrator" },
+          { text: "one", start: 2.04, end: 2.24, speaker: "narrator" },
+          { text: "thing", start: 2.24, end: 2.48, speaker: "narrator" },
+          { text: "to", start: 2.48, end: 2.58, speaker: "narrator" },
+          { text: "protect.", start: 2.58, end: 2.94, speaker: "narrator" },
+          { text: "If", start: 3.14, end: 3.30, speaker: "narrator" },
+          { text: "it", start: 3.30, end: 3.44, speaker: "narrator" },
+          { text: "survives", start: 3.44, end: 3.94, speaker: "narrator" },
+          { text: "until", start: 3.94, end: 4.24, speaker: "narrator" },
+          { text: "sunrise,", start: 4.24, end: 4.78, speaker: "narrator" },
+          { text: "the", start: 5.02, end: 5.14, speaker: "narrator" },
+          { text: "monster", start: 5.14, end: 5.52, speaker: "narrator" },
+          { text: "turns", start: 5.52, end: 5.82, speaker: "narrator" },
+          { text: "to", start: 5.82, end: 5.94, speaker: "narrator" },
+          { text: "dust.", start: 5.94, end: 6.30, speaker: "narrator" },
+          { text: "Pick!", start: 6.56, end: 7.05, speaker: "monster", avoidY: 68 },
+          { text: "Anything!", start: 7.20, end: 7.72, speaker: "crowd" },
+          { text: "you.", start: 7.72, end: 8.00, speaker: "protagonist" }
+        ];
+
+        const WORDS = IS_BASEPLATE ? WORDS_BASEPLATE : WORDS_WUIBY;
+        const capSlot = document.getElementById("caption-slot");
+        const capWord = document.getElementById("caption-word");
+        if (IS_BASEPLATE) {
+          capWord.style.fontFamily = '"Inter", "Roboto", "Arial", sans-serif';
+          capWord.style.fontSize = "57px";
+          capWord.style.webkitTextStroke = "3px #000000";
+        }
+
+        function updateCaptions(time) {
+          let active = null;
+          for (const w of WORDS) {
+            if (time >= w.start && time < w.end) { active = w; break; }
+          }
+          if (active) {
+            const txt = IS_BASEPLATE
+              ? active.text.toLowerCase().replace(/[.,!?;:'"()—–-]/g, "")
+              : active.text;
+            const el = time - active.start;
+            let sc = 1.0;
+            if (el < 0.025) sc = 0.90 + (el / 0.025) * 0.14;
+            else if (el < 0.05) sc = 1.04 - ((el - 0.025) / 0.025) * 0.04;
+            capWord.textContent = txt;
+            capWord.style.color = IS_BASEPLATE
+              ? (SPEAKERS_BASEPLATE[active.speaker || "narrator"] || "#FFFFFF")
+              : "#FFFFFF";
+            capSlot.style.top = (IS_BASEPLATE && active.avoidY != null) ? `${active.avoidY}%` : "70%";
+            capWord.style.transform = `scale(${sc.toFixed(3)})`;
+            capSlot.style.visibility = "visible";
+          } else {
+            capWord.textContent = "";
+            capSlot.style.visibility = "hidden";
+          }
+        }
+
+        window.__timelines = window.__timelines || {};
+        const dur = IS_BASEPLATE ? 8 : 7.6;
+        const state = { t: 0 };
+        const tl = gsap.timeline({ paused: true, onUpdate: () => updateCaptions(state.t) });
+        tl.to(state, { t: dur, duration: dur, ease: "none" }, 0);
+        window.__timelines["captions"] = tl;
+        window.addEventListener("hf-seek", (e) => updateCaptions(e.detail.time));
+        updateCaptions(0);
+      </script>
+    </template>
+  </body>
+</html>

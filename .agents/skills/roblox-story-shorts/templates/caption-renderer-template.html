@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Roblox Story Shorts - 1-Word Caption Renderer Spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@800&family=Montserrat:wght@800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --stage-w: 1080px;
+    --stage-h: 1440px;
+    --cap-y: 70%;
+    --cap-size: 66px;
+    --cap-stroke: 5.5px;
+    --cap-font: "Montserrat", "Poppins", "Arial Black", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0c1018;
+    color: #fff;
+    font-family: system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    gap: 12px;
+  }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .controls button, .controls select {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .stage-wrap {
+    width: min(92vw, 420px);
+    aspect-ratio: var(--stage-aspect, 3 / 4);
+    background: linear-gradient(180deg, #162238 0%, #3a4252 60%, #1b2218 100%);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  }
+  .stage {
+    width: var(--stage-w);
+    height: var(--stage-h);
+    transform-origin: top left;
+    position: relative;
+  }
+  /* Strictly 1 word centered horizontally across full width at y=69.8-71.1% from top */
+  .caption-slot {
+    position: absolute;
+    left: 0;
+    top: var(--cap-y);
+    transform: translateY(-50%);
+    width: 100%;
+    padding: 0 48px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .caption-word {
+    display: inline-block;
+    font-family: var(--cap-font);
+    font-weight: 800;
+    font-size: var(--cap-size);
+    line-height: 1.05;
+    color: var(--cap-color, #ffffff);
+    -webkit-text-stroke: var(--cap-stroke) #000000;
+    paint-order: stroke fill;
+    text-shadow: 0 5px 14px rgba(0, 0, 0, 0.85);
+    letter-spacing: -0.01em;
+    transform-origin: center center;
+  }
+</style>
+</head>
+<body>
+  <div class="controls">
+    <select id="modeSelect">
+      <option value="wuiby">Wuiby Mode (1080x1440 3:4 | Sentence Case + Punct | #FFFFFF)</option>
+      <option value="baseplate">Baseplate Mode (720x1280 9:16 | lowercase no punct | Speaker Colors)</option>
+    </select>
+    <button id="playBtn">Play Sample</button>
+    <span id="timeReadout">0.00s</span>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <div class="stage" id="stage">
+      <div class="caption-slot" id="captionSlot">
+        <span class="caption-word" id="captionWord"></span>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+const SPEAKERS_BASEPLATE = {
+  narrator: "#FFFFFF",
+  monster: "#F5CEB0",   // canonical peach-orange ('pick' @ 23.5s)
+  crowd: "#93E0F5",     // canonical ice-cyan ('anything' @ 123.3s)
+  mom: "#F1AFC9",       // canonical rose-pink ('doing' @ 131.1s)
+  protagonist: "#FAF97F"// canonical butter-yellow ('you' @ 140.0s, 'boy' @ 164.2s)
+};
+
+// Reusable deterministic word renderer: enforces exact 1-word rule & 0-3f (<=50ms) pop
+export function computeCaptionAtTime(words, t, mode = "wuiby") {
+  let active = null;
+  for (let i = 0; i < words.length; i++) {
+    if (t >= words[i].start && t < words[i].end) {
+      active = words[i];
+      break;
+    }
+  }
+  if (!active) return { text: "", color: "#FFFFFF", scale: 1, yPct: 70 };
+
+  let text = active.text.trim();
+  if (mode === "baseplate") {
+    text = text.toLowerCase().replace(/[.,!?;:'"()—–-]/g, "");
+  }
+  const elapsed = t - active.start;
+  // Exact 3-frame (0.05s at 60fps) punch-in: 0.90 -> 1.04 -> 1.00
+  let scale = 1.0;
+  if (elapsed < 0.025) scale = 0.90 + (elapsed / 0.025) * 0.14;
+  else if (elapsed < 0.05) scale = 1.04 - ((elapsed - 0.025) / 0.025) * 0.04;
+
+  const color = mode === "baseplate"
+    ? (SPEAKERS_BASEPLATE[active.speaker || "narrator"] || "#FFFFFF")
+    : "#FFFFFF";
+
+  const yPct = (mode === "baseplate" && active.avoidY != null)
+    ? active.avoidY
+    : (mode === "baseplate" ? 69.5 : 70.0);
+  return { text, color, scale, yPct };
+}
+
+const SAMPLE_WORDS = [
+  { text: "In", start: 0.00, end: 0.18, speaker: "narrator" },
+  { text: "this", start: 0.18, end: 0.36, speaker: "narrator" },
+  { text: "world,", start: 0.38, end: 0.72, speaker: "narrator" },
+  { text: "a", start: 0.96, end: 1.08, speaker: "narrator" },
+  { text: "monster", start: 1.08, end: 1.46, speaker: "narrator" },
+  { text: "whispered,", start: 1.48, end: 1.92, speaker: "narrator" },
+  { text: "Pick!", start: 2.18, end: 2.60, speaker: "monster", avoidY: 69.0 },
+  { text: "Anything!", start: 2.86, end: 3.30, speaker: "crowd" },
+  { text: "I", start: 3.56, end: 3.70, speaker: "protagonist" },
+  { text: "picked", start: 3.72, end: 4.02, speaker: "protagonist" },
+  { text: "you.", start: 4.04, end: 4.55, speaker: "protagonist" }
+];
+
+const modeSelect = document.getElementById("modeSelect");
+const stageWrap = document.getElementById("stageWrap");
+const stage = document.getElementById("stage");
+const slot = document.getElementById("captionSlot");
+const wordEl = document.getElementById("captionWord");
+const readout = document.getElementById("timeReadout");
+
+function applyMode(mode) {
+  const isBase = mode === "baseplate";
+  const w = isBase ? 720 : 1080;
+  const h = isBase ? 1280 : 1440;
+  document.documentElement.style.setProperty("--stage-w", `${w}px`);
+  document.documentElement.style.setProperty("--stage-h", `${h}px`);
+  document.documentElement.style.setProperty("--stage-aspect", isBase ? "9 / 16" : "3 / 4");
+  document.documentElement.style.setProperty("--cap-size", isBase ? "57px" : "66px");
+  document.documentElement.style.setProperty("--cap-stroke", isBase ? "3px" : "5.5px");
+  document.documentElement.style.setProperty("--cap-font", isBase
+    ? '"Inter", "Roboto", "Arial", sans-serif'
+    : '"Montserrat", "Poppins", "Arial Black", sans-serif');
+  const scale = stageWrap.clientWidth / w;
+  stage.style.transform = `scale(${scale})`;
+}
+
+let t = 0, playing = false;
+function render(time) {
+  const mode = modeSelect.value;
+  const cap = computeCaptionAtTime(SAMPLE_WORDS, time, mode);
+  wordEl.textContent = cap.text;
+  wordEl.style.color = cap.color;
+  wordEl.style.transform = `scale(${cap.scale.toFixed(3)})`;
+  slot.style.top = `${cap.yPct}%`;
+  readout.textContent = `${time.toFixed(2)}s (${mode})`;
+}
+
+modeSelect.addEventListener("change", () => { applyMode(modeSelect.value); render(t); });
+window.addEventListener("resize", () => applyMode(modeSelect.value));
+document.getElementById("playBtn").addEventListener("click", () => {
+  t = 0; playing = true;
+  let last = performance.now();
+  function step(now) {
+    if (!playing) return;
+    t += (now - last) / 1000;
+    last = now;
+    if (t > 4.6) { playing = false; return; }
+    render(t);
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+});
+applyMode("wuiby");
+render(0.45);
+</script>
+</body>
+</html>

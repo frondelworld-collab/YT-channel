@@ -1,0 +1,53 @@
+{
+  "until_sunrise": {
+    "duration_s": 164.862,
+    "word_count": 712,
+    "wpm": 259.1,
+    "avg_word_dur_s": 0.186,
+    "median_word_dur_s": 0.18,
+    "gap_pct_le_50ms": 80.0,
+    "gap_pct_50_to_150ms": 2.4,
+    "gap_pct_gt_150ms": 17.6,
+    "max_pause_s": 0.4,
+    "spectral_energy_pct": {
+      "sub_bass_20_120hz": 1.6,
+      "low_120_300hz": 23.0,
+      "voice_mid_300_3400hz": 72.2,
+      "high_3400_8000hz": 3.2
+    }
+  },
+  "walking_giant": {
+    "duration_s": 140.62,
+    "word_count": 500,
+    "wpm": 213.3,
+    "avg_word_dur_s": 0.235,
+    "median_word_dur_s": 0.22,
+    "gap_pct_le_50ms": 81.8,
+    "gap_pct_50_to_150ms": 1.6,
+    "gap_pct_gt_150ms": 16.6,
+    "max_pause_s": 0.48,
+    "spectral_energy_pct": {
+      "sub_bass_20_120hz": 32.4,
+      "low_120_300hz": 20.4,
+      "voice_mid_300_3400hz": 38.7,
+      "high_3400_8000hz": 1.5
+    }
+  },
+  "followed": {
+    "duration_s": 129.869,
+    "word_count": 594,
+    "wpm": 274.4,
+    "avg_word_dur_s": 0.18,
+    "median_word_dur_s": 0.18,
+    "gap_pct_le_50ms": 80.9,
+    "gap_pct_50_to_150ms": 4.4,
+    "gap_pct_gt_150ms": 14.7,
+    "max_pause_s": 0.4,
+    "spectral_energy_pct": {
+      "sub_bass_20_120hz": 23.8,
+      "low_120_300hz": 30.5,
+      "voice_mid_300_3400hz": 44.5,
+      "high_3400_8000hz": 1.1
+    }
+  }
+}

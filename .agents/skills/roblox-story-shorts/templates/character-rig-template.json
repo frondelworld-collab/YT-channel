@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0.0",
+  "unit_system": "roblox_studs (1 Torso width = 2.0 studs, standard Humanoid height = 5.0 studs; feet rest at y=0 when Root y=3.0)",
+  "rigs": {
+    "baseplate_r6": {
+      "topology": "6-part rigid block humanoid (0 elbow/knee joints)",
+      "bevel_radius_studs": 0.03,
+      "material": {
+        "skin_roughness": 0.48,
+        "cloth_type": "flat_2d_uv_bitmap",
+        "cloth_normal_map": false,
+        "hand_end_cap_color": "#FCE4B4"
+      },
+      "protagonist_contrast": {
+        "shirt": "yellow_black_horizontal_stripes (~9-10 stripe pairs, #FFE020 / #0C0C0C, flesh hand cap #FCE4B4 on -Y arm face)",
+        "pants": "#0C0C0C",
+        "hair": "spiky_blond_3d_ugc (#F4E064)"
+      },
+      "parts": {
+        "HumanoidRootPart": { "size": [2, 2, 1], "parent": null, "pivot": [0, 3.0, 0], "mesh_offset": [0, 0, 0] },
+        "Torso": { "size": [2, 2, 1], "parent": "HumanoidRootPart", "pivot": [0, 0, 0], "mesh_offset": [0, 0, 0] },
+        "Head": { "shape": "beveled_cylinder", "size": [1.2, 1.15, 1.2], "parent": "Torso", "pivot": [0, 1.0, 0], "mesh_offset": [0, 0.575, 0], "face_decal_arc": { "radius": 0.605, "height": 0.9, "arc_deg": 95 } },
+        "LeftArm": { "size": [1, 2, 1], "parent": "Torso", "pivot": [-1.5, 0.5, 0], "mesh_offset": [0, -0.5, 0], "prop_socket": [0, -1.35, 0.35] },
+        "RightArm": { "size": [1, 2, 1], "parent": "Torso", "pivot": [1.5, 0.5, 0], "mesh_offset": [0, -0.5, 0], "prop_socket": [0, -1.35, 0.35] },
+        "LeftLeg": { "size": [0.96, 2, 0.96], "parent": "Torso", "pivot": [-0.5, -1.0, 0], "mesh_offset": [0, -1.0, 0] },
+        "RightLeg": { "size": [0.96, 2, 0.96], "parent": "Torso", "pivot": [0.5, -1.0, 0], "mesh_offset": [0, -1.0, 0] }
+      },
+      "face_decal_states": [
+        "happy_closed",
+        "classic_smile",
+        "neutral_stern",
+        "skeptical_cocked_frown",
+        "worried_sad",
+        "anime_crying",
+        "cheek_tear_streaks",
+        "squeezed_grimace",
+        "hollow_gasp",
+        "terror_scream",
+        "monster_split"
+      ]
+    },
+    "wuiby_14part_hybrid": {
+      "topology": "14-part solid R6 Torso + R15 3-segment beveled Arms & Legs",
+      "bevel_radius_studs": 0.075,
+      "material": {
+        "skin_roughness": 0.42,
+        "hero_cloth": { "torso_hex": "#0CFC0C", "pants_hex": "#1E223A", "type": "flat_high_chroma_neon" },
+        "npc_cloth": { "type": "tiled_pbr_weave_knit_twill", "normal_map": true, "gold_trim_metalness": 0.85 }
+      },
+      "accessories": [
+        "cerberus_3head_wolf_hat (emissive_eyes: #4DF3FF)",
+        "satchel_strap + 3_rolled_scrolls",
+        "ear_pencil",
+        "wireframe_round_glasses + 3d_sculpted_white_eyebrows_mustache_beard_on_elders"
+      ],
+      "parts": {
+        "HumanoidRootPart": { "parent": null, "pivot": [0, 3.0, 0], "mesh_offset": [0, 0, 0] },
+        "Torso": { "size": [2, 2, 1], "parent": "HumanoidRootPart", "pivot": [0, 0, 0], "mesh_offset": [0, 0, 0] },
+        "Head": { "shape": "soft_beveled_cylinder", "size": [1.28, 1.15, 1.25], "parent": "Torso", "pivot": [0, 1.0, 0], "mesh_offset": [0, 0.575, 0], "face_decal_arc": { "radius": 0.635, "height": 0.92, "arc_deg": 98 } },
+        "LeftUpperArm": { "size": [1, 0.88, 1], "parent": "Torso", "pivot": [-1.5, 0.56, 0], "mesh_offset": [0, -0.12, 0] },
+        "LeftLowerArm": { "size": [0.98, 0.78, 0.98], "parent": "LeftUpperArm", "pivot": [0, -0.56, 0], "mesh_offset": [0, -0.39, 0] },
+        "LeftHand": { "size": [0.96, 0.32, 0.96], "parent": "LeftLowerArm", "pivot": [0, -0.78, 0], "mesh_offset": [0, -0.16, 0], "prop_socket": [0, -0.2, 0.3] },
+        "RightUpperArm": { "size": [1, 0.88, 1], "parent": "Torso", "pivot": [1.5, 0.56, 0], "mesh_offset": [0, -0.12, 0] },
+        "RightLowerArm": { "size": [0.98, 0.78, 0.98], "parent": "RightUpperArm", "pivot": [0, -0.56, 0], "mesh_offset": [0, -0.39, 0] },
+        "RightHand": { "size": [0.96, 0.32, 0.96], "parent": "RightLowerArm", "pivot": [0, -0.78, 0], "mesh_offset": [0, -0.16, 0], "prop_socket": [0, -0.2, 0.3] },
+        "LeftUpperLeg": { "size": [0.96, 0.88, 0.96], "parent": "Torso", "pivot": [-0.5, -1.0, 0], "mesh_offset": [0, -0.44, 0] },
+        "LeftLowerLeg": { "size": [0.94, 0.82, 0.94], "parent": "LeftUpperLeg", "pivot": [0, -0.88, 0], "mesh_offset": [0, -0.41, 0] },
+        "LeftFoot": { "size": [0.96, 0.28, 1.0], "parent": "LeftLowerLeg", "pivot": [0, -0.82, 0], "mesh_offset": [0, -0.14, 0] },
+        "RightUpperLeg": { "size": [0.96, 0.88, 0.96], "parent": "Torso", "pivot": [0.5, -1.0, 0], "mesh_offset": [0, -0.44, 0] },
+        "RightLowerLeg": { "size": [0.94, 0.82, 0.94], "parent": "RightUpperLeg", "pivot": [0, -0.88, 0], "mesh_offset": [0, -0.41, 0] },
+        "RightFoot": { "size": [0.96, 0.28, 1.0], "parent": "RightLowerLeg", "pivot": [0, -0.82, 0], "mesh_offset": [0, -0.14, 0] }
+      },
+      "face_decal_states": [
+        "blink_shut (100-133ms / 6-8 frames @ 60fps)",
+        "cheerful_open",
+        "soft_neutral_blush",
+        "bored_glare (with winged_lashes + blush + freckles on female)",
+        "sad_teary (blue lower-lid pools)",
+        "anxious_squiggle",
+        "angry_furrow",
+        "mild_gasp",
+        "extreme_scream",
+        "corpse_gray"
+      ]
+    },
+    "quadruped_colossus_templates": {
+      "giant_wolf": {
+        "scale_studs": 30,
+        "geometry": "low_poly_faceted_polygons",
+        "eyes": "3d_elliptical (#FFE020) + red_rim + vertical_slit + 3d_brow_ridge",
+        "joints": ["Pelvis", "Spine_Mid", "Chest", "Neck", "Head", "LowerJaw (0 to 65 deg)", "Tail_01..04", "4x Shoulder/Upper/Lower/3ClawPaw"]
+      },
+      "walking_giant": {
+        "scale_studs": 500,
+        "geometry": "rock_strata_sculpted_mesh + voronoi_cracked_mud_sole + attached_trees",
+        "eyes": "voxel_recessed_emissive (#CCF4FF)"
+      },
+      "fog_giant": {
+        "scale_studs": 30,
+        "geometry": "silhouette_block_colossus",
+        "eyes": "unlit_flat_circles (#FFFFFF)"
+      }
+    }
+  },
+  "poses_60fps": {
+    "idle_breathe": { "period_s": 1.3, "torso_y_amp": 0.04, "head_rx_deg": 2.5 },
+    "walk_pendulum": { "freq_hz": 2.2, "shoulder_swing_deg": 34, "hip_swing_deg": 32, "elbow_bend_deg_wuiby": 14, "knee_bend_deg_wuiby": 18, "ankle_bend_deg_wuiby": 10 },
+    "hold_prop_right": { "right_upper_arm_rx_deg": -78, "right_lower_arm_rx_deg": -15 },
+    "reach_chest_touch": { "right_upper_arm_rx_deg": -92, "torso_lean_rx_deg": 10 },
+    "supine_sleep": { "root_y": 0.55, "root_rx_deg": -90, "face_decal": "blink_shut" },
+    "scream_panic": { "left_upper_arm_rz_deg": -125, "right_upper_arm_rz_deg": 125, "head_rx_deg": -12, "face_decal": "extreme_scream" }
+  }
+}

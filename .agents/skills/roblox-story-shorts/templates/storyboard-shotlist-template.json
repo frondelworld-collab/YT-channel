@@ -1,0 +1,206 @@
+{
+  "schema_version": "1.1.0",
+  "style_mode": "baseplate_9x16 | wuiby_colossal_3x4 | wuiby_folklore_3x4",
+  "render_spec": {
+    "baseplate_9x16": {
+      "width": 720,
+      "height": 1280,
+      "fps": 60,
+      "target_duration_s": 160,
+      "target_cuts_per_min": 51.3,
+      "median_shot_s": 1.15,
+      "caption_style": {
+        "casing": "lowercase",
+        "punctuation": false,
+        "y_center_pct": 69.5,
+        "avoid_foreground_collision": true,
+        "font_family": "Inter, Roboto, Arial, sans-serif",
+        "font_size_pct_height": 4.45,
+        "stroke_px": 2.8,
+        "narration_color": "#FFFFFF",
+        "speaker_colors": {
+          "monster": "#F5CEB0",
+          "crowd": "#93E0F5",
+          "mom": "#F1AFC9",
+          "protagonist": "#FAF97F"
+        }
+      },
+      "audio_master": {
+        "target_lufs": -14.1,
+        "target_lra": 1.9,
+        "true_peak_db": -0.5,
+        "max_pause_ms": 400
+      }
+    },
+    "wuiby_colossal_3x4": {
+      "width": 1080,
+      "height": 1440,
+      "fps": 60,
+      "target_duration_s": 140,
+      "target_cuts_per_min": 7.7,
+      "caption_style": {
+        "casing": "sentence_case",
+        "punctuation": true,
+        "y_center_pct": 70.0,
+        "avoid_foreground_collision": false,
+        "font_family": "Montserrat, Poppins, sans-serif",
+        "font_size_pct_height": 4.6,
+        "stroke_px": 5.5,
+        "narration_color": "#FFFFFF",
+        "speaker_colors": { "all": "#FFFFFF" }
+      },
+      "audio_master": {
+        "target_lufs": -10.8,
+        "target_lra": 3.8,
+        "true_peak_db": -0.5,
+        "max_pause_ms": 480,
+        "sub_bass_pct": 32.4
+      }
+    },
+    "wuiby_folklore_3x4": {
+      "width": 1080,
+      "height": 1440,
+      "fps": 60,
+      "target_duration_s": 130,
+      "target_cuts_per_min": 31.9,
+      "caption_style": {
+        "casing": "sentence_case",
+        "punctuation": true,
+        "y_center_pct": 69.8,
+        "avoid_foreground_collision": false,
+        "font_family": "Montserrat, Poppins, sans-serif",
+        "font_size_pct_height": 4.31,
+        "stroke_px": 5.5,
+        "narration_color": "#FFFFFF",
+        "speaker_colors": { "all": "#FFFFFF" }
+      },
+      "audio_master": {
+        "target_lufs": -12.6,
+        "target_lra": 2.4,
+        "true_peak_db": -0.5,
+        "max_pause_ms": 400,
+        "sub_bass_pct": 23.8
+      }
+    }
+  },
+  "shots_wuiby_example": [
+    {
+      "shot_id": "WG_S01_HOOK_DRONE_DIVE",
+      "beat": "1_hook",
+      "start_s": 0.0,
+      "end_s": 7.6,
+      "words": [
+        { "text": "In", "start": 0.00, "end": 0.22, "speaker": "narrator", "avoidY": null },
+        { "text": "this", "start": 0.22, "end": 0.44, "speaker": "narrator", "avoidY": null },
+        { "text": "world,", "start": 0.44, "end": 0.90, "speaker": "narrator", "avoidY": null },
+        { "text": "a", "start": 1.18, "end": 1.32, "speaker": "narrator", "avoidY": null },
+        { "text": "giant", "start": 1.32, "end": 1.80, "speaker": "narrator", "avoidY": null },
+        { "text": "walks", "start": 1.80, "end": 2.18, "speaker": "narrator", "avoidY": null },
+        { "text": "across", "start": 2.20, "end": 2.52, "speaker": "narrator", "avoidY": null },
+        { "text": "the", "start": 2.54, "end": 2.68, "speaker": "narrator", "avoidY": null },
+        { "text": "earth", "start": 2.70, "end": 3.00, "speaker": "narrator", "avoidY": null },
+        { "text": "forever.", "start": 3.02, "end": 3.62, "speaker": "narrator", "avoidY": null }
+      ],
+      "speaker": "narrator",
+      "set_id": "footprint_crater_plains",
+      "lighting_preset": "overcast_mist",
+      "fog_density": 0.025,
+      "camera": {
+        "framing": "banked_drone_flyover_into_hero",
+        "fov_deg": 52,
+        "move": "continuous_dolly_and_whip_sweep",
+        "dutch_tilt_deg": 12,
+        "motion_blur": { "type": "radial_whip", "duration_ms": 600, "intensity": 0.8 }
+      },
+      "characters": [
+        { "rig_id": "protagonist", "pose": "stand_tense_front", "face_decal": "anxious_squiggle", "blink_at_s": [1.6] },
+        { "rig_id": "colossus", "pose": "cloud_stride" }
+      ],
+      "sfx": ["air_whoosh_layered", "sub_boom_35hz", "distant_footstep_thud"],
+      "bgm_state": "act1_dark_ambient_pad"
+    },
+    {
+      "shot_id": "F_S19_PIVOT_MONOLOGUE",
+      "beat": "7_pivot_83pct",
+      "start_s": 107.62,
+      "end_s": 119.88,
+      "words": [
+        { "text": "They're", "start": 107.62, "end": 107.92, "speaker": "elder", "avoidY": null },
+        { "text": "not", "start": 107.94, "end": 108.18, "speaker": "elder", "avoidY": null },
+        { "text": "following", "start": 108.20, "end": 108.58, "speaker": "elder", "avoidY": null },
+        { "text": "you,", "start": 108.60, "end": 108.88, "speaker": "elder", "avoidY": null }
+      ],
+      "speaker": "elder",
+      "set_id": "cottage_porch",
+      "lighting_preset": "night_fog_climax",
+      "fog_density": 0.06,
+      "camera": {
+        "framing": "tight_closeup_70pct_head",
+        "fov_deg": 34,
+        "move": "slow_dread_push",
+        "dutch_tilt_deg": 0,
+        "motion_blur": { "type": "none", "duration_ms": 0, "intensity": 0 }
+      },
+      "characters": [
+        { "rig_id": "elder_watcher", "pose": "tremble_lean", "face_decal": "soft_neutral_blush -> mild_gasp", "blink_at_s": [108.2] }
+      ],
+      "sfx": ["bgm_hard_mute_drop", "low_sub_sting"],
+      "bgm_state": "silent_drop_then_horror_strings"
+    }
+  ],
+  "shots_baseplate_example": [
+    {
+      "shot_id": "US_S01_PLAZA_OPENER",
+      "beat": "1_hook",
+      "start_s": 0.0,
+      "end_s": 1.15,
+      "words": [
+        { "text": "In", "start": 0.00, "end": 0.16, "speaker": "narrator", "avoidY": null },
+        { "text": "this", "start": 0.16, "end": 0.34, "speaker": "narrator", "avoidY": null },
+        { "text": "town,", "start": 0.34, "end": 0.68, "speaker": "narrator", "avoidY": 75.0 }
+      ],
+      "speaker": "narrator",
+      "set_id": "medieval_cobble_plaza",
+      "lighting_preset": "night_plaza",
+      "fog_density": 0.012,
+      "camera": {
+        "framing": "low_angle_upward_wolf_and_hero",
+        "fov_deg": 50,
+        "move": "snap_arrival_settle",
+        "dutch_tilt_deg": 4,
+        "motion_blur": { "type": "radial_whip", "duration_ms": 80, "intensity": 0.7 }
+      },
+      "characters": [
+        { "rig_id": "protagonist", "pose": "stand_tense_front", "face_decal": "skeptical_cocked_frown" },
+        { "rig_id": "giant_wolf", "pose": "loom_breathe_jaw_cycle", "cycle_s": 1.3 }
+      ],
+      "sfx": ["whip_whoosh_short", "sub_boom_low"],
+      "bgm_state": "act1_minor_tension_pad"
+    },
+    {
+      "shot_id": "US_S_WOLF_COMMAND",
+      "beat": "2_world_rules",
+      "start_s": 23.48,
+      "end_s": 24.68,
+      "words": [
+        { "text": "Pick!", "start": 23.52, "end": 23.70, "speaker": "monster", "avoidY": 69.0 }
+      ],
+      "speaker": "monster",
+      "set_id": "medieval_cobble_plaza",
+      "lighting_preset": "night_plaza",
+      "fog_density": 0.012,
+      "camera": {
+        "framing": "ecu_open_maw",
+        "fov_deg": 38,
+        "move": "locked_dramatic_cut",
+        "dutch_tilt_deg": 5,
+        "motion_blur": { "type": "none", "duration_ms": 0, "intensity": 0 }
+      },
+      "characters": [
+        { "rig_id": "giant_wolf", "pose": "jaw_drop_command" }
+      ],
+      "sfx": ["pitched_monster_voice_pick", "clock_tick_start"],
+      "bgm_state": "act1_minor_tension_pad"
+    }
+  ]
+}

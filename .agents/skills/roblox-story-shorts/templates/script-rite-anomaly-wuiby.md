@@ -1,0 +1,90 @@
+# Script Template C: Rite-of-Passage Anomaly & Inverted Threat (`@Wuiby` Followed Mode)
+
+- **Format Target:** `1080×1440` (`3:4`), `60fps`, `125–135s` runtime (`~30–35 cuts/min` + whip-pans)
+- **Speech Target:** `570–610` words, `265–275 WPM`, `65–72` sentences (mean `8.8w`; high-density enumerations early, short dread fragments at end)
+- **Structure Secret:** Zero dialogue for the first ~82% while settling a local human villain conflict (`False Relief` at `~75–79%`), then deliver a **50w Twist Monologue at `~83%`** that completely recontextualizes the hook!
+
+```text
+[BEAT 1: HOOK (RULE + ANOMALY) | 0:00–0:07.5 (~5.8%) | ~32-38w | 2 sentences]
+In this world, when you turn [AGE: 10], you [SOLO_COMING_OF_AGE_RITE], and whatever [FOLLOWS/MARKS] you is what you are. [20-24w]
+I [COMPLETED_RITE], and [IMPOSSIBLE_ANOMALY] [HAPPENED_BEHIND_ME]. [10-12w]
+
+[BEAT 2: CASTE RULES & ROYAL RARITY | 0:07.5–0:27 (~15%) | ~88-95w | 9-10 sentences]
+It's [SINGLE_UNIT], [260ms] for life. [5w] [PAUSE 240ms]
+It [INTIMATE_DAILY_HABIT_1]. [7-8w] [PAUSE 200ms]
+It [INTIMATE_DAILY_HABIT_2]. [5w] [PAUSE 160ms]
+If it [IS_KILLED], a piece of you [LETHAL_BODY_COST], and never recovers again. [12-14w] [PAUSE 200ms]
+[CASTE_A] kids become [ROLE_A]. [4w] [PAUSE 220ms]
+[CASTE_B] kids [SPECIAL_SENSORY_POWER], so they [ROLE_B]. [11-12w] [PAUSE 300ms]
+[CASTE_C] kids [ROLE_C]. [5w] [PAUSE 220ms]
+And once in a hundred years, [MYTHIC_SIGN] [APPEARS] behind a kid, and that kid rules the valley. [18-20w] [PAUSE 200ms]
+Some kids [FAIL_SOFTLY]. [8w]
+They become nothing, and some kids [VANISH_COMPLETELY]. [10-12w]
+
+[BEAT 3: PERSONAL ANOMALY & OUTCAST LIFE | 0:27–0:50 (~17.8%) | ~95-100w | 9 sentences]
+I walked out at [TIME]. [5w] [PAUSE 260ms]
+My mom was waiting at [BOUNDARY] with everyone else, and behind me came every [A], [200ms] every [B], [300ms] every [C], [220ms] [D], [280ms] [E], [160ms] [F], [280ms] a thousand [G], so intense [ENVIRONMENT_REACTION]. [28-34w] [PAUSE 200ms]
+They stood in [PLACE], and nobody in town said a word. [12-14w] [PAUSE 200ms]
+Ever since, [240ms] they don't leave. [5w] [PAUSE 260ms]
+[CREATURE_1] [RINGS_THE_HOUSE]. [8w] [PAUSE 200ms]
+[CREATURE_2] covers our roof so thick it's [COLOR]. [8w] [PAUSE 240ms]
+Mum can't [DAILY_CHORE]. [6w]
+The [WORKERS] can't [DO_JOB], because [CREATURES] stay in our yard. [12-14w]
+They call me [OUTCAST_NICKNAME]. [4w] [PAUSE 240ms]
+
+[BEAT 4: TYRANT RULER & DUPLICATE RULE | 0:50–1:06 (~12.6%) | ~70-76w | 7 sentences]
+Our [RULER] has a [MYTHIC_SIGN]. [6w] [PAUSE 240ms]
+[60] years, he's ruled the valley with it [AT_HIS_THRONE]. [12w]
+It's so old now, its [DETAIL] is like [DEAD_NATURE_SIMILE]. [10w] [PAUSE 260ms]
+The morning after my [12th] birthday, [MYTHIC_SIGN] walked out of [PALACE], down through the town, and chose our door. [22-24w] [PAUSE 240ms]
+And everyone knows the rule. [5w] [PAUSE 240ms]
+[MAXIM: One X, one person]. [4w] [PAUSE 160ms]
+If two people have the same [THING], one of them has to die. [13w] [PAUSE 180ms]
+
+[BEAT 5: ACT 2 SHOWDOWN (HUMAN VILLAIN) | 1:06–1:37 (~23.8%) | ~140-150w | 15-17 sentences]
+The [RULER] came that afternoon with [40_GUARDS] and [40_BEASTS]. [11w] [PAUSE 280ms]
+I stood in the yard. [5w] [PAUSE 240ms]
+Mum was behind me. [4w]
+Behind her, [CROWD_LIST_INCLUDING_WHOLE_ANOMALY]. [10-12w] [PAUSE 200ms]
+The [RULER] pointed at me, and [40_BEASTS] ran. [9w] [PAUSE 260ms]
+And halfway across the yard, they stopped. [7w] [PAUSE 240ms]
+They looked back at [THE_MASTERS]. [8-9w]
+Then they walked over, one by one, and sat down beside me. [12w]
+The [GUARDS] just stood there, holding [EMPTY_LEASHES]. [8w] [PAUSE 220ms]
+So the [RULER] did it himself. [6w] [PAUSE 300ms]
+He raised his [WEAPON]. [4w] [PAUSE 200ms]
+[MYTHIC_SIGN] stood up, slowly, like it hurt, and it stepped in front of me. [15w]
+The [WEAPON_STRIKE] hit it in the chest. [7w] [PAUSE 180ms]
+It didn't even make a sound. [6w] [PAUSE 180ms]
+It lay down in the dirt, and the [RULER] dropped his [WEAPON] and grabbed his own chest, and his face went gray. [20-22w] [PAUSE 240ms]
+If your [BOND] dies, a piece of you goes cold. [10w] [PAUSE 260ms]
+
+[BEAT 6: FALSE RELIEF | 1:37–1:42 (~3.7%) | ~20-25w | 3 sentences]
+He'd had that [MYTHIC_SIGN] for [60] years. [7w] [PAUSE 200ms]
+There was nothing of him left that wasn't cold. [9w] [PAUSE 220ms]
+We buried them both on the hill. [7w] [PAUSE 220ms]
+
+[BEAT 7: PIVOT TWIST MONOLOGUE (@ ~82.9% RUNTIME) | 1:42–2:00 (~13.8%) | ~75-80w | 11-12 sentences]
+That night, the oldest [WATCHER_ELDER] in town came to our door. [12w] [PAUSE 260ms]
+She's seen what [WATCHERS] see for [80] years, and she was shaking. [12w] [PAUSE 280ms]
+"[TWIST_THESIS: They're not following you]," she said. [6w]   <-- PIVOT @ ~83%
+"Look at them." [3w] [PAUSE 160ms]
+"Look where they face." [4w] [PAUSE 400ms]   <-- MAX FREEZE PAUSE BEFORE REVEAL
+"Every [A]." [2w] [PAUSE 280ms]
+"Every [B]." [2w] [PAUSE 220ms]
+"Every [C]." [2w] [PAUSE 220ms]
+"All of them." [3w] [PAUSE 200ms]
+"The whole two years, [DOING_HIDDEN_DEFENSE]." [10-12w] [PAUSE 220ms]
+"[ENTITIES] don't [BENIGN_EXPLANATION]." [7-8w] [PAUSE 240ms]
+"They run, and they stay close to whatever they think can stop it." [13w]
+
+[BEAT 8: EMPTY YARD & MONSTER EMERGENCE STINGER | 2:00–2:10 (~7.6%) | ~45-50w | 8 sentences]
+This morning, I woke up, and the yard was empty. [10w] [PAUSE 180ms]
+No [B] on the roof. [5w] [PAUSE 220ms]
+No [A]. [2w] [PAUSE 220ms]
+Not one [SMALLEST_CREATURE]. [3w] [PAUSE 260ms]
+They left in the night. [5w] [PAUSE 160ms]
+All of them. [3w]
+They decided I couldn't stop it. [6w]
+And whatever they've been watching for two years, just walked out of the [TREES/FOG]. [13-15w]
+```

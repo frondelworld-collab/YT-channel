@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Captions — Platform Zero Test</title>
+  </head>
+  <body>
+    <template>
+      <style>
+        @import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap");
+        #root {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+        }
+        #caption-slot {
+          position: absolute;
+          left: 0;
+          top: 70%;
+          width: 100%;
+          padding: 0 48px;
+          transform: translateY(-50%);
+          text-align: center;
+        }
+        #caption-word {
+          display: inline-block;
+          font-family: "Montserrat", "Poppins", "Arial Black", sans-serif;
+          font-weight: 800;
+          font-size: 68px;
+          line-height: 1.04;
+          color: #ffffff;
+          -webkit-text-stroke: 6px #000000;
+          paint-order: stroke fill;
+          text-shadow: 0 5px 14px rgba(0, 0, 0, 0.85);
+          letter-spacing: -0.01em;
+          transform-origin: center center;
+        }
+      </style>
+
+      <div id="root" data-composition-id="captions" data-start="0" data-duration="12.5" data-width="1080" data-height="1440" data-fps="60">
+        <div id="caption-slot">
+          <span id="caption-word">In</span>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+      <script type="module">
+        const WORDS = [{"text":"In","start":0.0,"end":0.07},{"text":"this","start":0.08,"end":0.26},{"text":"station,","start":0.26,"end":0.56},{"text":"the","start":0.72,"end":0.82},{"text":"midnight","start":0.82,"end":1.06},{"text":"train","start":1.06,"end":1.34},{"text":"only","start":1.34,"end":1.66},{"text":"stops","start":1.66,"end":1.86},{"text":"if","start":1.86,"end":2.02},{"text":"you're","start":2.02,"end":2.18},{"text":"alone.","start":2.18,"end":2.48},{"text":"Doors","start":2.612,"end":2.852},{"text":"stay","start":2.94,"end":3.12},{"text":"open","start":3.12,"end":3.32},{"text":"ten","start":3.32,"end":3.64},{"text":"seconds.","start":3.64,"end":3.98},{"text":"Nobody","start":4.26,"end":4.38},{"text":"sits","start":4.38,"end":4.68},{"text":"up","start":4.68,"end":4.9},{"text":"front.","start":4.9,"end":5.14},{"text":"Nobody","start":5.273,"end":5.513},{"text":"who","start":5.6,"end":5.86},{"text":"boards","start":5.86,"end":6.08},{"text":"rides","start":6.08,"end":6.32},{"text":"back","start":6.32,"end":6.62},{"text":"out.","start":6.62,"end":6.84},{"text":"My","start":7.1,"end":7.17},{"text":"phone","start":7.18,"end":7.44},{"text":"died","start":7.44,"end":7.68},{"text":"right","start":7.68,"end":7.88},{"text":"at","start":7.88,"end":8.1},{"text":"midnight.","start":8.1,"end":8.34},{"text":"Rails","start":8.473,"end":8.713},{"text":"hummed","start":8.78,"end":9.08},{"text":"under","start":9.08,"end":9.15},{"text":"my","start":9.16,"end":9.42},{"text":"shoes.","start":9.42,"end":9.72},{"text":"Headlights","start":10.08,"end":10.4},{"text":"pierced","start":10.4,"end":10.64},{"text":"the","start":10.64,"end":10.88},{"text":"dark,","start":10.88,"end":11.04},{"text":"and","start":11.04,"end":11.28},{"text":"steel","start":11.28,"end":11.5},{"text":"doors","start":11.5,"end":11.8},{"text":"hissed","start":11.88,"end":12.1},{"text":"wide.","start":12.1,"end":12.52}];
+        const capSlot = document.getElementById("caption-slot");
+        const capWord = document.getElementById("caption-word");
+
+        function updateCaptions(time) {
+          let active = null;
+          for (const w of WORDS) {
+            if (time >= w.start && time < w.end) { active = w; break; }
+          }
+          if (active) {
+            const el = time - active.start;
+            let sc = 1.0;
+            if (el < 0.025) sc = 0.90 + (el / 0.025) * 0.14;
+            else if (el < 0.05) sc = 1.04 - ((el - 0.025) / 0.025) * 0.04;
+            capWord.textContent = active.text;
+            capWord.style.transform = `scale(${sc.toFixed(3)})`;
+            capSlot.style.visibility = "visible";
+          } else {
+            capWord.textContent = "";
+            capSlot.style.visibility = "hidden";
+          }
+        }
+
+        window.__timelines = window.__timelines || {};
+        const state = { t: 0 };
+        const tl = gsap.timeline({ paused: true, onUpdate: () => updateCaptions(state.t) });
+        tl.to(state, { t: 12.5, duration: 12.5, ease: "none" }, 0);
+        window.__timelines["captions"] = tl;
+        window.addEventListener("hf-seek", (e) => updateCaptions(e.detail.time));
+        updateCaptions(0);
+      </script>
+    </template>
+  </body>
+</html>
