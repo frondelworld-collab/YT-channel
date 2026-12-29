@@ -1,8 +1,10 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
 import {
+  configureTextureAniso,
   setupStudioEnvironment,
   injectRobloxShader,
-  makeTileNormalAndRoughness,
+  makeTilePBRMaps,
+  makeBallastMaps,
   makeBrushedMetalMaps,
   makeFabricNormalMap,
   createPuddleGroup,
@@ -18,6 +20,7 @@ const W = 1080;
 const H = 1440;
 const ROOT_EL = document.getElementById("root");
 const DUR = parseFloat(ROOT_EL?.dataset?.duration || "12.5");
+const IS_BEFORE = new URLSearchParams(window.location.search).get("gfx") === "before";
 
 const canvas = document.getElementById("three-layer");
 const whipEl = document.getElementById("whip-blur");
@@ -29,54 +32,80 @@ renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.00;
+renderer.toneMappingExposure = IS_BEFORE ? 1.12 : 1.06;
+
+const MAX_ANISO = IS_BEFORE ? 1 : Math.min(16, renderer.capabilities.getMaxAnisotropy() || 8);
 
 const scene = new THREE.Scene();
-const skyBg = new THREE.Color(0x162b4a);
+const skyBg = new THREE.Color(IS_BEFORE ? 0x162b4a : 0x0b172a);
 scene.background = skyBg;
-scene.fog = new THREE.FogExp2(0x162b4a, 0.0068);
+scene.fog = new THREE.FogExp2(IS_BEFORE ? 0x162b4a : 0x0b172a, IS_BEFORE ? 0.0085 : 0.0072);
 
 const camera = new THREE.PerspectiveCamera(48, W / H, 0.1, 340);
 
-// 1. IBL Environment + Studio Lighting + Dynamic 2048x2048 Soft Shadows
-setupStudioEnvironment(renderer, scene, 0.42);
+// ---------------------------------------------------------------------------
+// 1. Lighting & IBL Setup (Real Key-to-Fill Contrast vs Flat Baseline)
+// ---------------------------------------------------------------------------
+if (!IS_BEFORE) {
+  setupStudioEnvironment(renderer, scene, 0.78);
+}
 
-const hemi = new THREE.HemisphereLight(0xeef6ff, 0x334155, 0.86);
+const hemi = new THREE.HemisphereLight(
+  IS_BEFORE ? 0xeef6ff : 0x9ec5f8,
+  IS_BEFORE ? 0x334155 : 0x0f172a,
+  IS_BEFORE ? 0.90 : 0.34
+);
 scene.add(hemi);
 
-const keySun = new THREE.DirectionalLight(0xfff6e5, 1.48);
-keySun.position.set(14, 24, 18);
+const keySun = new THREE.DirectionalLight(IS_BEFORE ? 0xfff6e5 : 0xfff1d6, IS_BEFORE ? 1.48 : 2.45);
+keySun.position.set(13, 23, 17);
 keySun.castShadow = true;
-keySun.shadow.mapSize.set(1536, 1536);
+const shadowRes = IS_BEFORE ? 1024 : 2048;
+keySun.shadow.mapSize.set(shadowRes, shadowRes);
 keySun.shadow.camera.near = 2;
 keySun.shadow.camera.far = 85;
-keySun.shadow.camera.left = -18;
-keySun.shadow.camera.right = 18;
-keySun.shadow.camera.top = 18;
-keySun.shadow.camera.bottom = -18;
-keySun.shadow.bias = -0.00035;
-keySun.shadow.normalBias = 0.025;
-keySun.shadow.radius = 2.4;
+keySun.shadow.camera.left = -16;
+keySun.shadow.camera.right = 16;
+keySun.shadow.camera.top = 16;
+keySun.shadow.camera.bottom = -16;
+keySun.shadow.bias = -0.00025;
+keySun.shadow.normalBias = 0.022;
 scene.add(keySun);
 scene.add(keySun.target);
 
-const fillBounce = new THREE.DirectionalLight(0xbfdbfe, 0.45);
+const fillBounce = new THREE.DirectionalLight(IS_BEFORE ? 0xbfdbfe : 0x60a5fa, IS_BEFORE ? 0.45 : 0.42);
 fillBounce.position.set(-16, 10, 14);
 scene.add(fillBounce);
 
-const camLight = new THREE.PointLight(0xffffff, 0.36, 20, 1.3);
+const camLight = new THREE.PointLight(0xffffff, IS_BEFORE ? 0.36 : 0.24, 18, 1.4);
 scene.add(camLight);
 
-const skylight = createMidnightSkylight(scene);
-// Use single-pass native renderer + soft volumetric additive glow halos for 2x faster SwiftShader capture
-// while preserving ACESFilmicToneMapping, IBL reflections, normal/roughness maps, and Fresnel rim shaders
-const post = {
-  composer: {
-    render: () => renderer.render(scene, camera)
+// Architectural platform overhead light pools (After mode)
+const stationPools = [];
+if (!IS_BEFORE) {
+  for (const px of [-6.0, 2.0, 10.5]) {
+    const pool = new THREE.PointLight(0xdbeafe, 2.2, 16, 1.45);
+    pool.position.set(px, 9.2, 4.8);
+    scene.add(pool);
+    stationPools.push(pool);
   }
-};
+}
 
+const skylight = IS_BEFORE ? null : createMidnightSkylight(scene);
+
+// 4x MSAA HalfFloat Composer + Selective Half-Res Bloom + ACES OutputPass (After mode)
+const post = IS_BEFORE
+  ? { composer: { render: () => renderer.render(scene, camera) } }
+  : createPostPipeline(renderer, scene, camera, W, H, {
+      bloomStrength: 0.20,
+      bloomRadius: 0.36,
+      bloomThreshold: 0.90,
+      msaaSamples: 4
+    });
+
+// ---------------------------------------------------------------------------
 // 2. Geometry & Procedural Albedo Helpers
+// ---------------------------------------------------------------------------
 function makeBeveledBox(w, h, d, r = 0.055) {
   const rr = Math.min(r, w * 0.25, h * 0.25, d * 0.25);
   const hw = w / 2 - rr;
@@ -109,14 +138,6 @@ function makeTileTex(c1, c2, nx, ny, rx, ry) {
   c.width = 256; c.height = 256;
   const ctx = c.getContext("2d");
   ctx.fillStyle = c1; ctx.fillRect(0, 0, 256, 256);
-  // Subtle tile-to-tile tonal variation while staying clean Roblox
-  for (let ty = 0; ty < ny; ty++) {
-    for (let tx = 0; tx < nx; tx++) {
-      const w = 256 / nx, h = 256 / ny;
-      ctx.fillStyle = ((tx + ty) % 2 === 0) ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)";
-      ctx.fillRect(tx * w, ty * h, w, h);
-    }
-  }
   ctx.strokeStyle = c2; ctx.lineWidth = 4;
   for (let i = 0; i <= nx; i++) {
     const x = (i / nx) * 256;
@@ -150,7 +171,7 @@ function makeYellowTactileTex() {
   tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(95, 1);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return configureTextureAniso(tex, MAX_ANISO);
 }
 
 function makeSignTex(title, sub, accent = "#22e58a", bg = "#0f172a") {
@@ -165,7 +186,7 @@ function makeSignTex(title, sub, accent = "#22e58a", bg = "#0f172a") {
   ctx.fillText(sub, 256, 102);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return configureTextureAniso(tex, MAX_ANISO);
 }
 
 function makeMetroMapTex() {
@@ -192,51 +213,101 @@ function makeMetroMapTex() {
   ctx.fillStyle = "#ef4444"; ctx.font = "bold 16px Arial"; ctx.fillText("● YOU ARE HERE: PLATFORM 0", 250, 224);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return configureTextureAniso(tex, MAX_ANISO);
 }
 
-// 3. PBR-Upgraded Subway Station World (Preserving Exact Shapes & Colors)
-const floorMaps = makeTileNormalAndRoughness(4, 4, 24, 5, { dampSpots: true, baseRough: 0.30, groutRough: 0.88 });
-const floorMat = injectRobloxShader(new THREE.MeshStandardMaterial({
-  map: makeTileTex("#cbd5e1", "#64748b", 4, 4, 24, 5),
-  normalMap: floorMaps.normalMap,
-  normalScale: new THREE.Vector2(0.55, 0.55),
-  roughnessMap: floorMaps.roughnessMap,
-  roughness: 1.0,
-  metalness: 0.08
-}), { noiseStrength: 0.04, noiseScale: 1.4, rimStrength: 0.08 });
+const fxMat = (mat, opts) => (IS_BEFORE ? mat : injectRobloxShader(mat, opts));
+
+// ---------------------------------------------------------------------------
+// 3. Subway Station World (Before Baseline vs Future-Lighting After)
+// ---------------------------------------------------------------------------
+const floorPBR = IS_BEFORE
+  ? null
+  : makeTilePBRMaps("#cbd5e1", "#64748b", 4, 4, 24, 5, {
+      dampSpots: true,
+      baseRough: 0.18,
+      groutRough: 0.92,
+      bevelDepth: 4.0,
+      maxAniso: MAX_ANISO
+    });
+
+const floorMat = fxMat(
+  IS_BEFORE
+    ? new THREE.MeshStandardMaterial({ map: makeTileTex("#cbd5e1", "#64748b", 4, 4, 24, 5), roughness: 0.55 })
+    : new THREE.MeshPhysicalMaterial({
+        map: floorPBR.map,
+        normalMap: floorPBR.normalMap,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        roughnessMap: floorPBR.roughnessMap,
+        roughness: 1.0,
+        metalness: 0.08,
+        clearcoat: 0.25,
+        clearcoatRoughness: 0.24,
+        envMapIntensity: 1.35
+      }),
+  { noiseStrength: 0.055, noiseScale: 1.4, rimStrength: 0.10, rimColor: 0xbae6fd }
+);
 
 const platformFloor = new THREE.Mesh(new THREE.BoxGeometry(120, 1.6, 21), floorMat);
 platformFloor.position.set(0, -0.8, 7.6);
 platformFloor.receiveShadow = true;
 scene.add(platformFloor);
 
-// Reflective Animated Station Puddle near tactile line (Gist #03/#07/#08 Water Shaders)
-const puddle = createPuddleGroup(5.6, 2.8);
-puddle.mesh.position.set(2.8, 0.018, 0.25);
-scene.add(puddle.mesh);
+// Puddle near tactile line (After mode)
+const puddle = IS_BEFORE ? { update() {} } : createPuddleGroup(5.6, 2.8);
+if (!IS_BEFORE) {
+  puddle.mesh.position.set(2.8, 0.018, 0.25);
+  scene.add(puddle.mesh);
+}
 
+// Yellow tactile strip
 const yellowEdge = new THREE.Mesh(
   new THREE.BoxGeometry(120, 0.08, 0.9),
-  injectRobloxShader(new THREE.MeshStandardMaterial({ map: makeYellowTactileTex(), roughness: 0.38 }), { noiseStrength: 0.03, rimStrength: 0.14, rimColor: 0xfef08a })
+  fxMat(
+    new THREE.MeshStandardMaterial({
+      map: makeYellowTactileTex(),
+      roughness: IS_BEFORE ? 0.55 : 0.34,
+      normalMap: IS_BEFORE ? null : floorPBR.normalMap,
+      normalScale: new THREE.Vector2(0.25, 0.25)
+    }),
+    { noiseStrength: 0.04, rimStrength: 0.20, rimColor: 0xfef08a }
+  )
 );
 yellowEdge.position.set(0, 0.04, -2.25);
 yellowEdge.receiveShadow = true;
 scene.add(yellowEdge);
 
-const trackPitMat = injectRobloxShader(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.90 }), { noiseStrength: 0.08, noiseScale: 2.2, rimStrength: 0.04 });
+// Track pit ballast + sleepers + brushed rails
+const ballast = IS_BEFORE ? null : makeBallastMaps(20, 3, MAX_ANISO);
+const trackPitMat = fxMat(
+  new THREE.MeshStandardMaterial({
+    color: IS_BEFORE ? 0x334155 : 0x2a3548,
+    map: ballast ? ballast.map : null,
+    normalMap: ballast ? ballast.normalMap : null,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughness: 0.90
+  }),
+  { noiseStrength: 0.09, noiseScale: 2.2, rimStrength: 0.05 }
+);
 const trackPit = new THREE.Mesh(new THREE.PlaneGeometry(150, 10), trackPitMat);
 trackPit.rotation.x = -Math.PI / 2;
 trackPit.position.set(0, -1.25, -6.2);
 trackPit.receiveShadow = true;
 scene.add(trackPit);
 
-const brushedMetal = makeBrushedMetalMaps(12, 1);
-const railSteelMat = injectRobloxShader(new THREE.MeshStandardMaterial({
-  color: 0xe2e8f0, metalness: 0.88, roughness: 0.24,
-  normalMap: brushedMetal.normalMap, roughnessMap: brushedMetal.roughnessMap,
-  envMapIntensity: 1.45, emissive: 0x000000
-}), { noiseStrength: 0.02, rimStrength: 0.28, rimColor: 0x7dd3fc });
+const brushedMetal = IS_BEFORE ? null : makeBrushedMetalMaps(12, 1, MAX_ANISO);
+const railSteelMat = fxMat(
+  new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    metalness: IS_BEFORE ? 0.6 : 0.90,
+    roughness: IS_BEFORE ? 0.42 : 0.20,
+    normalMap: brushedMetal ? brushedMetal.normalMap : null,
+    roughnessMap: brushedMetal ? brushedMetal.roughnessMap : null,
+    envMapIntensity: 1.85,
+    emissive: 0x000000
+  }),
+  { noiseStrength: 0.02, rimStrength: 0.34, rimColor: 0x7dd3fc }
+);
 
 const railA = new THREE.Mesh(new THREE.BoxGeometry(150, 0.20, 0.22), railSteelMat);
 railA.position.set(0, -1.02, -4.4);
@@ -245,7 +316,7 @@ const railB = new THREE.Mesh(new THREE.BoxGeometry(150, 0.20, 0.22), railSteelMa
 railB.position.set(0, -1.02, -7.8);
 scene.add(railB);
 
-const tieMat = injectRobloxShader(new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.82 }), { noiseStrength: 0.07, rimStrength: 0.06 });
+const tieMat = fxMat(new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.82 }), { noiseStrength: 0.08, rimStrength: 0.08 });
 for (let tx = -54; tx <= 54; tx += 1.9) {
   const tie = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 4.4), tieMat);
   tie.position.set(tx, -1.16, -6.1);
@@ -273,14 +344,30 @@ for (let i = 0; i < 8; i++) {
   pebbles.push(pb);
 }
 
-const wallMaps = makeTileNormalAndRoughness(6, 4, 24, 3, { dampSpots: false, baseRough: 0.42, groutRough: 0.90 });
-const backWallMat = injectRobloxShader(new THREE.MeshStandardMaterial({
-  map: makeTileTex("#e2e8f0", "#94a3b8", 6, 4, 24, 3),
-  normalMap: wallMaps.normalMap,
-  normalScale: new THREE.Vector2(0.48, 0.48),
-  roughnessMap: wallMaps.roughnessMap,
-  roughness: 1.0
-}), { noiseStrength: 0.035, rimStrength: 0.06, groundAO: 0.34, aoHeight: 1.15 });
+// Walls & Architectural Detail
+const wallPBR = IS_BEFORE
+  ? null
+  : makeTilePBRMaps("#dce5f0", "#7c8ca3", 6, 4, 24, 3, {
+      dampSpots: false,
+      baseRough: 0.32,
+      groutRough: 0.90,
+      bevelDepth: 3.8,
+      maxAniso: MAX_ANISO
+    });
+
+const backWallMat = fxMat(
+  IS_BEFORE
+    ? new THREE.MeshStandardMaterial({ map: makeTileTex("#e2e8f0", "#94a3b8", 6, 4, 24, 3), roughness: 0.6 })
+    : new THREE.MeshStandardMaterial({
+        map: wallPBR.map,
+        normalMap: wallPBR.normalMap,
+        normalScale: new THREE.Vector2(0.75, 0.75),
+        roughnessMap: wallPBR.roughnessMap,
+        roughness: 1.0,
+        metalness: 0.05
+      }),
+  { noiseStrength: 0.05, rimStrength: 0.08, groundAO: 0.42, aoHeight: 1.35 }
+);
 
 const backWall = new THREE.Mesh(new THREE.BoxGeometry(130, 12.5, 0.8), backWallMat);
 backWall.position.set(0, 6.0, 17.5);
@@ -289,32 +376,94 @@ scene.add(backWall);
 
 const emeraldBand = new THREE.Mesh(
   new THREE.BoxGeometry(130, 0.65, 0.88),
-  new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.32, metalness: 0.15 })
+  new THREE.MeshPhysicalMaterial({ color: 0x0d9488, roughness: 0.24, metalness: 0.20, clearcoat: IS_BEFORE ? 0 : 0.45 })
 );
 emeraldBand.position.set(0, 5.1, 17.45);
 scene.add(emeraldBand);
 
-const tunnelBackMat = injectRobloxShader(new THREE.MeshStandardMaterial({
-  map: makeTileTex("#64748b", "#334155", 6, 4, 24, 3),
-  normalMap: wallMaps.normalMap,
-  roughnessMap: wallMaps.roughnessMap,
-  roughness: 1.0
-}), { noiseStrength: 0.06, rimStrength: 0.05, groundAO: 0.38, aoHeight: 1.2 });
+const tunnelBackMat = fxMat(
+  IS_BEFORE
+    ? new THREE.MeshStandardMaterial({ map: makeTileTex("#64748b", "#334155", 6, 4, 24, 3), roughness: 0.75 })
+    : new THREE.MeshStandardMaterial({
+        map: makeTileTex("#526178", "#273449", 6, 4, 24, 3),
+        normalMap: wallPBR.normalMap,
+        normalScale: new THREE.Vector2(0.75, 0.75),
+        roughnessMap: wallPBR.roughnessMap,
+        roughness: 1.0
+      }),
+  { noiseStrength: 0.08, rimStrength: 0.10, groundAO: 0.45, aoHeight: 1.4 }
+);
 
 const tunnelBack = new THREE.Mesh(new THREE.BoxGeometry(150, 9.8, 0.8), tunnelBackMat);
 tunnelBack.position.set(0, 3.6, -11.6);
 scene.add(tunnelBack);
 
-// Open Glass Viaduct Ceiling Roof (shows moonlit twilight sky + drifting clouds above tracks!)
+// Blocky Architectural Detail: Platform Overhang Curb, Wall Pilasters, Baseboard & Tunnel Ribs (After mode)
+const colMat = fxMat(
+  new THREE.MeshStandardMaterial({
+    color: 0x3f4c63,
+    metalness: IS_BEFORE ? 0.35 : 0.65,
+    roughness: IS_BEFORE ? 0.55 : 0.30,
+    normalMap: brushedMetal ? brushedMetal.normalMap : null,
+    envMapIntensity: 1.5
+  }),
+  { noiseStrength: 0.04, rimStrength: 0.28, rimColor: 0x93c5fd, groundAO: 0.40, aoHeight: 1.1 }
+);
+
+if (!IS_BEFORE) {
+  // Platform coping curb overhanging track pit
+  const curbEdge = new THREE.Mesh(
+    makeBeveledBox(120, 0.24, 0.45, 0.04),
+    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.2 })
+  );
+  curbEdge.position.set(0, -0.02, -2.85);
+  scene.add(curbEdge);
+
+  // Dark floor-wall baseboard curb + wall cornice
+  const baseboard = new THREE.Mesh(
+    new THREE.BoxGeometry(130, 0.42, 0.96),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.3 })
+  );
+  baseboard.position.set(0, 0.21, 17.42);
+  scene.add(baseboard);
+
+  // Vertical architectural wall pilasters along backWall
+  for (let wx = -36; wx <= 36; wx += 12) {
+    const pil = new THREE.Mesh(makeBeveledBox(0.9, 12.2, 0.6, 0.06), colMat);
+    pil.position.set(wx, 6.0, 17.05);
+    pil.castShadow = true; pil.receiveShadow = true;
+    scene.add(pil);
+  }
+
+  // Tunnel Concrete Arch Ribs + Warm Amber Tunnel Sconces receding down tracks!
+  const ribMat = fxMat(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.62 }), { noiseStrength: 0.06, rimStrength: 0.14 });
+  const amberBulb = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+  for (let rx = -58; rx <= 26; rx += 14) {
+    const tCol = new THREE.Mesh(makeBeveledBox(0.95, 9.6, 0.85, 0.06), ribMat);
+    tCol.position.set(rx, 3.6, -11.0);
+    scene.add(tCol);
+
+    const lampBox = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.26), amberBulb);
+    lampBox.position.set(rx + 0.3, 4.6, -10.5);
+    scene.add(lampBox);
+
+    if (rx <= -10 && rx >= -44) {
+      const tGlow = createSoftGlowSprite(0xf59e0b, 3.6, 0.28);
+      tGlow.position.set(rx + 0.3, 4.6, -10.1);
+      scene.add(tGlow);
+    }
+  }
+}
+
+// Station Roof & Framed LED Coffer Housings
 const ceilingDeck = new THREE.Mesh(
   new THREE.BoxGeometry(130, 0.6, 17),
-  injectRobloxShader(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.62 }), { noiseStrength: 0.04, rimStrength: 0.05 })
+  fxMat(new THREE.MeshStandardMaterial({ color: 0x2a364c, roughness: 0.58 }), { noiseStrength: 0.04, rimStrength: 0.08 })
 );
 ceilingDeck.position.set(0, 12.0, 9.2);
 scene.add(ceilingDeck);
 
-// Steel Skylight Cross-Beams overhead at y = 11.8
-const beamMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.38 });
+const beamMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.60, roughness: 0.34 });
 for (let bx = -36; bx <= 36; bx += 12) {
   const rib = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, 13.0), beamMat);
   rib.position.set(bx, 11.9, -5.0);
@@ -324,27 +473,30 @@ for (let bx = -36; bx <= 36; bx += 12) {
 const ledMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 for (let lx = -30; lx <= 30; lx += 10) {
   for (const lz of [1.2, 8.8]) {
+    if (!IS_BEFORE) {
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.24, 0.68), colMat);
+      housing.position.set(lx, 11.66, lz);
+      scene.add(housing);
+    }
     const tube = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.18, 0.42), ledMat);
     tube.position.set(lx, 11.55, lz);
     scene.add(tube);
-    const halo = createSoftGlowSprite(0xe0f2fe, 5.2, 0.16);
-    halo.position.set(lx, 11.2, lz);
-    scene.add(halo);
   }
 }
 
-const colMat = injectRobloxShader(
-  new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.38, normalMap: brushedMetal.normalMap }),
-  { noiseStrength: 0.03, rimStrength: 0.18, groundAO: 0.35, aoHeight: 1.0 }
-);
 for (const cx of [-22, -10, 11, 23]) {
   const col = new THREE.Mesh(makeBeveledBox(0.95, 11.8, 0.95, 0.06), colMat);
   col.position.set(cx, 5.8, 6.2);
   col.castShadow = true; col.receiveShadow = true;
   scene.add(col);
-  const cShadow = createContactShadow(1.1, 0.38);
-  cShadow.position.set(cx, 0.015, 6.2);
-  scene.add(cShadow);
+  if (!IS_BEFORE) {
+    const plinth = new THREE.Mesh(makeBeveledBox(1.28, 0.45, 1.28, 0.05), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
+    plinth.position.set(cx, 0.225, 6.2);
+    scene.add(plinth);
+    const cShadow = createContactShadow(1.25, 0.48);
+    cShadow.position.set(cx, 0.015, 6.2);
+    scene.add(cShadow);
+  }
 }
 
 const mapFrame = new THREE.Mesh(
@@ -357,7 +509,12 @@ scene.add(mapFrame);
 const vend = new THREE.Group();
 const vendBody = new THREE.Mesh(
   makeBeveledBox(2.4, 4.4, 1.5, 0.08),
-  injectRobloxShader(new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.32, metalness: 0.15 }), { noiseStrength: 0.025, rimStrength: 0.22 })
+  fxMat(
+    IS_BEFORE
+      ? new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 })
+      : new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.24, metalness: 0.15, clearcoat: 0.55, clearcoatRoughness: 0.18 }),
+    { noiseStrength: 0.025, rimStrength: 0.28, rimColor: 0x7dd3fc }
+  )
 );
 vendBody.position.y = 2.2; vendBody.castShadow = true; vend.add(vendBody);
 const vendWin = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.3), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
@@ -366,7 +523,7 @@ for (let row = 0; row < 3; row++) {
   for (let col = 0; col < 3; col++) {
     const can = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.14, 0.34, 10),
-      new THREE.MeshStandardMaterial({ color: [0xef4444, 0x22c55e, 0xfacc15][(row + col) % 3], roughness: 0.25, metalness: 0.3 })
+      new THREE.MeshStandardMaterial({ color: [0xef4444, 0x22c55e, 0xfacc15][(row + col) % 3], roughness: 0.22, metalness: 0.35 })
     );
     can.position.set(-0.48 + col * 0.48, 1.95 + row * 0.65, -0.68);
     vend.add(can);
@@ -375,7 +532,12 @@ for (let row = 0; row < 3; row++) {
 vend.position.set(-3.8, 0, 15.8);
 scene.add(vend);
 
-const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.86, roughness: 0.18, envMapIntensity: 1.5 });
+const chromeMat = new THREE.MeshStandardMaterial({
+  color: 0xe2e8f0,
+  metalness: IS_BEFORE ? 0.5 : 0.90,
+  roughness: IS_BEFORE ? 0.35 : 0.16,
+  envMapIntensity: 1.85
+});
 for (const tx of [7.5, 9.8, 12.1]) {
   const gate = new THREE.Mesh(makeBeveledBox(0.36, 2.1, 2.2, 0.05), chromeMat);
   gate.position.set(tx, 1.05, 11.5); gate.castShadow = true; scene.add(gate);
@@ -383,21 +545,35 @@ for (const tx of [7.5, 9.8, 12.1]) {
   topLight.position.set(tx, 2.14, 10.6); scene.add(topLight);
 }
 
-const fabNorm = makeFabricNormalMap(2, 2);
-const seatMat = injectRobloxShader(new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.56, normalMap: fabNorm, normalScale: new THREE.Vector2(0.35, 0.35) }), { noiseStrength: 0.03, rimStrength: 0.18, rimColor: 0xfef2f2 });
+const fabNorm = IS_BEFORE ? null : makeFabricNormalMap(2, 2, MAX_ANISO);
+const seatMat = fxMat(
+  IS_BEFORE
+    ? new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.65 })
+    : new THREE.MeshPhysicalMaterial({
+        color: 0xdc2626,
+        roughness: 0.38,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.24,
+        normalMap: fabNorm,
+        normalScale: new THREE.Vector2(0.35, 0.35)
+      }),
+  { noiseStrength: 0.035, rimStrength: 0.28, rimColor: 0xfecaca, creviceAO: 0.15 }
+);
 for (const bx of [6.4, -14.5]) {
   const b = new THREE.Group();
   const seat = new THREE.Mesh(makeBeveledBox(4.8, 0.28, 1.35, 0.05), seatMat);
-  seat.position.y = 1.1; seat.castShadow = true; b.add(seat);
+  seat.position.y = 1.1; seat.castShadow = true; seat.receiveShadow = true; b.add(seat);
   const backR = new THREE.Mesh(makeBeveledBox(4.8, 1.0, 0.22, 0.05), seatMat);
-  backR.position.set(0, 1.65, 0.56); b.add(backR);
+  backR.position.set(0, 1.65, 0.56); backR.castShadow = true; b.add(backR);
   for (const lx of [-1.8, 1.8]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.1, 1.1), chromeMat);
-    leg.position.set(lx, 0.55, 0); b.add(leg);
+    leg.position.set(lx, 0.55, 0); leg.castShadow = true; b.add(leg);
   }
-  const bShadow = createContactShadow(2.4, 0.36);
-  bShadow.scale.set(1.2, 0.65, 1);
-  b.add(bShadow);
+  if (!IS_BEFORE) {
+    const bShadow = createContactShadow(2.4, 0.44);
+    bShadow.scale.set(1.2, 0.65, 1);
+    b.add(bShadow);
+  }
   b.position.set(bx, 0, 6.2);
   scene.add(b);
 }
@@ -408,14 +584,18 @@ const signBox = new THREE.Mesh(
 );
 signBox.position.set(1.5, 6.5, 1.8);
 scene.add(signBox);
-const signHalo = createSoftGlowSprite(0x22e58a, 5.5, 0.14);
-signHalo.position.set(1.5, 6.5, 2.2);
-scene.add(signHalo);
+if (!IS_BEFORE) {
+  for (const hx of [-1.8, 1.8]) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.9, 8), chromeMat);
+    rod.position.set(1.5 + hx, 9.6, 1.8);
+    scene.add(rod);
+  }
+}
 
 const timerCanvas = document.createElement("canvas");
 timerCanvas.width = 512; timerCanvas.height = 256;
 const timerCtx = timerCanvas.getContext("2d");
-const timerTex = new THREE.CanvasTexture(timerCanvas);
+const timerTex = configureTextureAniso(new THREE.CanvasTexture(timerCanvas), MAX_ANISO);
 timerTex.colorSpace = THREE.SRGBColorSpace;
 let lastTimerStr = "";
 function drawTimerBoard(secStr) {
@@ -439,18 +619,41 @@ const timerBoard = new THREE.Mesh(
 );
 timerBoard.position.set(-5.8, 6.2, 1.8);
 scene.add(timerBoard);
+if (!IS_BEFORE) {
+  for (const hx of [-2.0, 2.0]) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.5, 8), chromeMat);
+    rod.position.set(-5.8 + hx, 9.75, 1.8);
+    scene.add(rod);
+  }
+}
 
-// 4. Main Arriving 3D Subway Train Car (Brushed Steel + Gloss Glass + Misty Steam)
+// ---------------------------------------------------------------------------
+// 4. Main Arriving 3D Subway Train Car
+// ---------------------------------------------------------------------------
 const trainGroup = new THREE.Group();
-const carSteel = injectRobloxShader(new THREE.MeshStandardMaterial({
-  color: 0xcbd5e1, metalness: 0.78, roughness: 0.24,
-  normalMap: brushedMetal.normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
-  roughnessMap: brushedMetal.roughnessMap, envMapIntensity: 1.4
-}), { noiseStrength: 0.025, rimStrength: 0.22, rimColor: 0xe0f2fe });
-const carCrimson = injectRobloxShader(new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.34, metalness: 0.15 }), { noiseStrength: 0.02, rimStrength: 0.20 });
-const interiorFloorMat = injectRobloxShader(new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.65 }), { noiseStrength: 0.05, rimStrength: 0.05 });
-const interiorWallMat = injectRobloxShader(new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.52 }), { noiseStrength: 0.03, rimStrength: 0.08 });
-const warmCabinMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe4a0, emissiveIntensity: 1.6 });
+const carSteel = fxMat(
+  IS_BEFORE
+    ? new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.45, roughness: 0.42 })
+    : new THREE.MeshPhysicalMaterial({
+        color: 0xd1dae6,
+        metalness: 0.85,
+        roughness: 0.22,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.16,
+        normalMap: brushedMetal.normalMap,
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        roughnessMap: brushedMetal.roughnessMap,
+        envMapIntensity: 1.85
+      }),
+  { noiseStrength: 0.025, rimStrength: 0.26, rimColor: 0xe0f2fe }
+);
+const carCrimson = fxMat(
+  new THREE.MeshPhysicalMaterial({ color: 0xdc2626, roughness: 0.26, metalness: 0.18, clearcoat: IS_BEFORE ? 0 : 0.45 }),
+  { noiseStrength: 0.02, rimStrength: 0.24 }
+);
+const interiorFloorMat = fxMat(new THREE.MeshStandardMaterial({ color: 0x3b485c, roughness: 0.58 }), { noiseStrength: 0.06, rimStrength: 0.06 });
+const interiorWallMat = fxMat(new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.46 }), { noiseStrength: 0.03, rimStrength: 0.10, groundAO: 0.22, aoHeight: 0.9 });
+const warmCabinMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe4a0, emissiveIntensity: 1.8 });
 
 const cLen = 46, cW = 5.6, cH = 5.9;
 const floorSlab = new THREE.Mesh(new THREE.BoxGeometry(cLen, 0.32, cW), interiorFloorMat);
@@ -460,34 +663,84 @@ roofSlab.position.y = cH; trainGroup.add(roofSlab);
 const farSideWall = new THREE.Mesh(new THREE.BoxGeometry(cLen, cH, 0.26), interiorWallMat);
 farSideWall.position.set(0, cH / 2, -cW / 2 + 0.13); trainGroup.add(farSideWall);
 
-const frontFace = new THREE.Mesh(new THREE.BoxGeometry(0.36, cH, cW), carSteel);
+const frontFace = new THREE.Mesh(new THREE.BoxGeometry(0.34, cH - 0.04, cW - 0.04), carSteel);
 frontFace.position.set(cLen / 2 - 0.18, cH / 2, 0); trainGroup.add(frontFace);
-const backFace = new THREE.Mesh(new THREE.BoxGeometry(0.36, cH, cW), carSteel);
+const backFace = new THREE.Mesh(new THREE.BoxGeometry(0.34, cH - 0.04, cW - 0.04), carSteel);
 backFace.position.set(-cLen / 2 + 0.18, cH / 2, 0); trainGroup.add(backFace);
 const driverGlass = new THREE.Mesh(
-  new THREE.BoxGeometry(0.4, 2.3, 3.8),
-  new THREE.MeshPhysicalMaterial({ color: 0x0f172a, metalness: 0.25, roughness: 0.06, clearcoat: 1.0, reflectivity: 1.0 })
+  new THREE.BoxGeometry(0.38, 2.3, 3.8),
+  new THREE.MeshPhysicalMaterial({ color: 0x0f172a, metalness: 0.25, roughness: 0.05, clearcoat: 1.0, reflectivity: 1.0, envMapIntensity: 2.0 })
 );
 driverGlass.position.set(cLen / 2 - 0.16, 3.4, 0); trainGroup.add(driverGlass);
 
-const headLightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+// Soft volumetric headlight beam shader (axial fade + Fresnel silhouette edge fade = zero hard cone rings!)
+const beamMatAfter = new THREE.ShaderMaterial({
+  uniforms: {
+    uColor: { value: new THREE.Color(0xfef08a) },
+    uOpacity: { value: 0.34 }
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    varying vec3 vNormalV;
+    varying vec3 vViewPos;
+    void main() {
+      vUv = uv;
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      vViewPos = -mvPos.xyz;
+      vNormalV = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    varying vec2 vUv;
+    varying vec3 vNormalV;
+    varying vec3 vViewPos;
+    void main() {
+      // vUv.y = 1.0 at lamp apex, 0.0 at far open end
+      float axial = smoothstep(0.05, 0.92, vUv.y);
+      axial = pow(axial, 1.7);
+      float fres = pow(abs(dot(normalize(vNormalV), normalize(vViewPos))), 1.8);
+      float a = axial * fres * uOpacity;
+      gl_FragColor = vec4(uColor * a, a);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  side: THREE.FrontSide,
+  blending: THREE.AdditiveBlending
+});
+
+const headlightFX = [];
+const headLightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.3, 1.8) });
 for (const hz of [-1.5, 1.5]) {
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.22, 16), headLightMat);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.22, 18), headLightMat);
   lamp.rotation.z = Math.PI / 2;
   lamp.position.set(cLen / 2 + 0.05, 1.15, hz);
   trainGroup.add(lamp);
 
-  const halo = createSoftGlowSprite(0xfef08a, 5.5, 0.48);
+  const halo = createSoftGlowSprite(0xfef08a, IS_BEFORE ? 3.5 : 5.5, IS_BEFORE ? 0.22 : 0.44);
   halo.position.set(cLen / 2 + 0.25, 1.15, hz);
   trainGroup.add(halo);
 
   const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(2.8, 19, 16, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    new THREE.ConeGeometry(2.6, 17, 32, 1, true),
+    IS_BEFORE
+      ? new THREE.MeshBasicMaterial({
+          color: 0xfef08a,
+          transparent: true,
+          opacity: 0.10,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      : beamMatAfter
   );
   cone.rotation.z = Math.PI / 2;
-  cone.position.set(cLen / 2 + 9.5, 1.15, hz);
+  cone.position.set(cLen / 2 + 8.5, 1.15, hz);
   trainGroup.add(cone);
+  headlightFX.push(halo, cone);
 }
 const trainBeamLight = new THREE.PointLight(0xfef08a, 0, 56, 1.4);
 trainBeamLight.position.set(cLen / 2 + 3.0, 1.8, 0);
@@ -511,12 +764,12 @@ addNearWall(2.4, 23, 0.85, 1.45, carCrimson);
 
 const clearWin = new THREE.Mesh(
   new THREE.BoxGeometry(6.8, 2.8, 0.08),
-  new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.22, roughness: 0.05, clearcoat: 1.0 })
+  new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.22, roughness: 0.05, clearcoat: 1.0, envMapIntensity: 1.8 })
 );
 clearWin.position.set(9.6, 3.4, cW / 2 - 0.14);
 trainGroup.add(clearWin);
 
-const window9Mat = new THREE.MeshPhysicalMaterial({ color: 0x050a14, transparent: true, opacity: 0.56, metalness: 0.35, roughness: 0.05, clearcoat: 1.0, reflectivity: 0.95 });
+const window9Mat = new THREE.MeshPhysicalMaterial({ color: 0x050a14, transparent: true, opacity: 0.56, metalness: 0.35, roughness: 0.05, clearcoat: 1.0, reflectivity: 0.95, envMapIntensity: 2.0 });
 const window9Glass = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.8, 0.08), window9Mat);
 window9Glass.position.set(-9.0, 3.4, cW / 2 - 0.14);
 trainGroup.add(window9Glass);
@@ -537,7 +790,6 @@ for (const d of [doorLeft, doorRight]) {
   dw.position.y = 0.75; d.add(dw);
 }
 
-// Upgraded Soft Billboard Mist Sprites (no ugly hard-edge sphere circles!)
 const mistTex = createSoftMistTexture();
 const steamWisps = [];
 for (let i = 0; i < 10; i++) {
@@ -575,7 +827,9 @@ seat9Spot.position.set(-9.0, 4.2, -0.5); trainGroup.add(seat9Spot);
 trainGroup.position.set(-72, 0.08, -6.2);
 scene.add(trainGroup);
 
-// 5. Cutaway Illustrative Sets (Shot 4 Empty Driver Cab & Shot 5 Ghost Car)
+// ---------------------------------------------------------------------------
+// 5. Cutaway Illustrative Sets (Shot 4 Cab & Shot 5 Commuter Car — ZERO Ghosting!)
+// ---------------------------------------------------------------------------
 const cabSet = new THREE.Group();
 cabSet.position.set(60, 0.08, -6.2);
 scene.add(cabSet);
@@ -583,7 +837,7 @@ const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.3, 5.6), interiorFl
 const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.35, 5.6), carSteel); cabRoof.position.y = 5.7; cabSet.add(cabRoof);
 const cabBack = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5.8, 5.6), carSteel); cabBack.position.set(-3.6, 2.9, 0); cabSet.add(cabBack);
 const cabWallL = new THREE.Mesh(new THREE.BoxGeometry(7.5, 5.8, 0.25), interiorWallMat); cabWallL.position.set(0, 2.9, -2.68); cabSet.add(cabWallL);
-const consoleDesk = new THREE.Mesh(makeBeveledBox(1.8, 1.5, 3.8, 0.06), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.3 }));
+const consoleDesk = new THREE.Mesh(makeBeveledBox(1.8, 1.5, 3.8, 0.06), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.32, metalness: 0.35 }));
 consoleDesk.position.set(2.2, 0.75, 0); cabSet.add(consoleDesk);
 const dashScreen = new THREE.Mesh(
   new THREE.PlaneGeometry(2.2, 1.0),
@@ -603,23 +857,26 @@ const cabLight = new THREE.PointLight(0x38bdf8, 2.8, 16, 1.2); cabLight.position
 const ghostCar = new THREE.Group();
 ghostCar.position.set(100, 0.08, -6.2);
 scene.add(ghostCar);
-const gFloor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.3, 6.2), interiorFloorMat); gFloor.position.y = -0.15; ghostCar.add(gFloor);
+const gFloor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.3, 6.2), interiorFloorMat); gFloor.position.y = -0.15; gFloor.receiveShadow = true; ghostCar.add(gFloor);
 const gRoof = new THREE.Mesh(new THREE.BoxGeometry(20, 0.35, 6.2), carSteel); gRoof.position.y = 5.7; ghostCar.add(gRoof);
-const gWallBack = new THREE.Mesh(new THREE.BoxGeometry(20, 5.8, 0.25), interiorWallMat); gWallBack.position.set(0, 2.9, -2.98); ghostCar.add(gWallBack);
-const gBench = new THREE.Mesh(makeBeveledBox(18, 0.92, 1.45, 0.06), seatMat); gBench.position.set(0, 0.46, -1.95); ghostCar.add(gBench);
-const gBenchBack = new THREE.Mesh(makeBeveledBox(18, 1.35, 0.35, 0.05), seatMat); gBenchBack.position.set(0, 1.5, -2.55); ghostCar.add(gBenchBack);
+const gWallBack = new THREE.Mesh(new THREE.BoxGeometry(20, 5.8, 0.25), interiorWallMat); gWallBack.position.set(0, 2.9, -2.98); gWallBack.receiveShadow = true; ghostCar.add(gWallBack);
+const gBench = new THREE.Mesh(makeBeveledBox(18, 0.92, 1.45, 0.06), seatMat); gBench.position.set(0, 0.46, -1.95); gBench.receiveShadow = true; ghostCar.add(gBench);
+const gBenchBack = new THREE.Mesh(makeBeveledBox(18, 1.35, 0.35, 0.05), seatMat); gBenchBack.position.set(0, 1.5, -2.55); gBenchBack.receiveShadow = true; ghostCar.add(gBenchBack);
 for (let hx = -7; hx <= 7; hx += 3.5) {
   const gs = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 8), colMat);
   gs.position.set(hx, 4.8, 0); ghostCar.add(gs);
 }
-const gLight = new THREE.PointLight(0xe0f2fe, 3.0, 24, 1.2); gLight.position.set(0, 4.6, 0); ghostCar.add(gLight);
+const gLight = new THREE.PointLight(0xe0f2fe, 3.2, 24, 1.2); gLight.position.set(0, 4.6, 0); ghostCar.add(gLight);
+const gRimLight = new THREE.PointLight(0x38bdf8, IS_BEFORE ? 0 : 1.4, 22, 1.2); gRimLight.position.set(-4.0, 2.8, 2.2); ghostCar.add(gRimLight);
 
+// ---------------------------------------------------------------------------
 // 6. 512x512 2D Roblox Face Decals (Exact Identity Preserved)
+// ---------------------------------------------------------------------------
 function createFaceRig() {
   const fc = document.createElement("canvas");
   fc.width = 512; fc.height = 512;
   const ctx = fc.getContext("2d");
-  const tex = new THREE.CanvasTexture(fc);
+  const tex = configureTextureAniso(new THREE.CanvasTexture(fc), MAX_ANISO);
   tex.colorSpace = THREE.SRGBColorSpace;
   let last = "";
 
@@ -712,7 +969,9 @@ function createFaceRig() {
   return { tex, draw };
 }
 
-// 7. Procedural Clothing + Beveled R15 Roblox Rig w/ Fresnel Rim + Contact Shadow
+// ---------------------------------------------------------------------------
+// 7. Procedural Clothing + Polished Vinyl/ABS Roblox Rig + Contact Shadow
+// ---------------------------------------------------------------------------
 function makeShirtTex(baseHex = "#0CFC0C", accentHex = "#0284c7", badgeText = "PZ-09") {
   const c = document.createElement("canvas");
   c.width = 512; c.height = 512;
@@ -731,7 +990,7 @@ function makeShirtTex(baseHex = "#0CFC0C", accentHex = "#0284c7", badgeText = "P
   ctx.fillStyle = "#facc15"; ctx.fillRect(310, 150, 130, 18);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return configureTextureAniso(tex, MAX_ANISO);
 }
 
 function makePantsTex(baseHex = "#1E223A") {
@@ -747,42 +1006,71 @@ function makePantsTex(baseHex = "#1E223A") {
   ctx.beginPath(); ctx.moveTo(0, 164); ctx.lineTo(256, 164); ctx.stroke();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return configureTextureAniso(tex, MAX_ANISO);
 }
 
-function buildRobloxHero({ shirtColor = "#0CFC0C", isGhost = false, ghostOpacity = 1.0, showAccessories = true } = {}) {
+function buildRobloxHero({ shirtColor = "#0CFC0C", isLegacyGhost = false, ghostOpacity = 1.0, showAccessories = true } = {}) {
   const root = new THREE.Group();
   const faceRig = createFaceRig();
 
-  const skinMat = injectRobloxShader(new THREE.MeshStandardMaterial({
-    color: 0xfce4b4, roughness: 0.36, transparent: isGhost, opacity: ghostOpacity
-  }), { noiseStrength: 0.015, rimStrength: isGhost ? 0.38 : 0.14, rimColor: isGhost ? 0x38bdf8 : 0xe0f2fe });
+  const plasticMat = (opts, fxOpts) =>
+    IS_BEFORE
+      ? new THREE.MeshStandardMaterial({ ...opts, transparent: isLegacyGhost, opacity: ghostOpacity })
+      : injectRobloxShader(
+          new THREE.MeshPhysicalMaterial({
+            ...opts,
+            clearcoat: 0.48,
+            clearcoatRoughness: 0.18,
+            envMapIntensity: 1.35
+          }),
+          fxOpts
+        );
 
-  const shirtMat = injectRobloxShader(new THREE.MeshStandardMaterial({
-    map: makeShirtTex(shirtColor), normalMap: fabNorm, normalScale: new THREE.Vector2(0.25, 0.25),
-    roughness: 0.44, transparent: isGhost, opacity: ghostOpacity
-  }), { noiseStrength: 0.02, rimStrength: isGhost ? 0.38 : 0.15, rimColor: isGhost ? 0x38bdf8 : 0xdbeafe });
+  const skinMat = plasticMat(
+    { color: 0xfce4b4, roughness: IS_BEFORE ? 0.55 : 0.28 },
+    { noiseStrength: 0.015, rimStrength: 0.36, rimPower: 2.5, rimColor: 0xe0f2fe, creviceAO: 0.14 }
+  );
 
-  const sleeveMat = injectRobloxShader(new THREE.MeshStandardMaterial({
-    color: new THREE.Color(shirtColor), normalMap: fabNorm, normalScale: new THREE.Vector2(0.25, 0.25),
-    roughness: 0.44, transparent: isGhost, opacity: ghostOpacity
-  }), { noiseStrength: 0.02, rimStrength: isGhost ? 0.38 : 0.15, rimColor: isGhost ? 0x38bdf8 : 0xdbeafe });
+  const shirtMat = plasticMat(
+    {
+      map: makeShirtTex(shirtColor),
+      normalMap: fabNorm,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughness: IS_BEFORE ? 0.62 : 0.36
+    },
+    { noiseStrength: 0.025, rimStrength: 0.38, rimPower: 2.5, rimColor: 0xdbeafe, creviceAO: 0.18 }
+  );
 
-  const pantsMat = injectRobloxShader(new THREE.MeshStandardMaterial({
-    map: makePantsTex(), normalMap: fabNorm, normalScale: new THREE.Vector2(0.3, 0.3),
-    roughness: 0.56, transparent: isGhost, opacity: ghostOpacity
-  }), { noiseStrength: 0.025, rimStrength: isGhost ? 0.4 : 0.18, rimColor: 0x93c5fd });
+  const sleeveMat = plasticMat(
+    {
+      color: new THREE.Color(shirtColor),
+      normalMap: fabNorm,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughness: IS_BEFORE ? 0.62 : 0.36
+    },
+    { noiseStrength: 0.025, rimStrength: 0.38, rimPower: 2.5, rimColor: 0xdbeafe, creviceAO: 0.16 }
+  );
 
-  const shoeSoleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32, transparent: isGhost, opacity: ghostOpacity });
-  const shoeUpperMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.42, transparent: isGhost, opacity: ghostOpacity });
-  const shoeStripeMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: isGhost, opacity: ghostOpacity });
+  const pantsMat = plasticMat(
+    {
+      map: makePantsTex(),
+      normalMap: fabNorm,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughness: IS_BEFORE ? 0.70 : 0.44
+    },
+    { noiseStrength: 0.03, rimStrength: 0.34, rimPower: 2.6, rimColor: 0x93c5fd, creviceAO: 0.20 }
+  );
+
+  const shoeSoleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.26, transparent: isLegacyGhost, opacity: ghostOpacity });
+  const shoeUpperMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.32, clearcoat: IS_BEFORE ? 0 : 0.4, transparent: isLegacyGhost, opacity: ghostOpacity });
+  const shoeStripeMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: isLegacyGhost, opacity: ghostOpacity });
 
   const torso = new THREE.Mesh(makeBeveledBox(2.0, 2.0, 1.0, 0.075), shirtMat);
-  torso.position.y = 3.0; torso.castShadow = !isGhost; torso.receiveShadow = true;
+  torso.position.y = 3.0; torso.castShadow = !isLegacyGhost; torso.receiveShadow = true;
   root.add(torso);
 
-  if (!isGhost) {
-    const cShadow = createContactShadow(1.35, 0.44);
+  if (!IS_BEFORE && !isLegacyGhost) {
+    const cShadow = createContactShadow(1.38, 0.50);
     root.add(cShadow);
   }
 
@@ -794,20 +1082,23 @@ function buildRobloxHero({ shirtColor = "#0CFC0C", isGhost = false, ghostOpacity
   neck.position.y = 0.08; headPivot.add(neck);
 
   const headCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 1.12, 24), skinMat);
-  headCyl.position.y = 0.64; headCyl.castShadow = !isGhost; headPivot.add(headCyl);
+  headCyl.position.y = 0.64; headCyl.castShadow = !isLegacyGhost; headPivot.add(headCyl);
 
   const headTop = new THREE.Mesh(new THREE.SphereGeometry(0.64, 24, 10, 0, Math.PI * 2, 0, Math.PI * 0.32), skinMat);
   headTop.position.y = 1.02; headTop.scale.set(1, 0.35, 1); headPivot.add(headTop);
 
   const faceArc = new THREE.Mesh(
     new THREE.CylinderGeometry(0.648, 0.648, 0.96, 24, 1, true, -0.84, 1.68),
-    new THREE.MeshBasicMaterial({ map: faceRig.tex, transparent: true, opacity: ghostOpacity, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: faceRig.tex, transparent: true, opacity: isLegacyGhost ? ghostOpacity : 1.0, depthWrite: false })
   );
   faceArc.position.y = 0.62;
   headPivot.add(faceArc);
 
   if (showAccessories) {
-    const hairMat = injectRobloxShader(new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.42 }), { noiseStrength: 0.03, rimStrength: 0.22, rimColor: 0x93c5fd });
+    const hairMat = fxMat(
+      new THREE.MeshPhysicalMaterial({ color: 0x111827, roughness: 0.30, clearcoat: IS_BEFORE ? 0 : 0.45 }),
+      { noiseStrength: 0.03, rimStrength: 0.34, rimColor: 0x93c5fd }
+    );
     const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 12), hairMat);
     hairCrown.position.set(0, 1.10, -0.05); hairCrown.scale.set(1.04, 0.56, 1.06); headPivot.add(hairCrown);
     const hairBack = new THREE.Mesh(makeBeveledBox(1.30, 0.84, 0.52, 0.08), hairMat);
@@ -817,14 +1108,14 @@ function buildRobloxHero({ shirtColor = "#0CFC0C", isGhost = false, ghostOpacity
       lock.position.set(sx, 0.74, -0.05); headPivot.add(lock);
     }
 
-    const capDome = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.70, 0.34, 20), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.36 }));
+    const capDome = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.70, 0.34, 20), new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.32, clearcoat: IS_BEFORE ? 0 : 0.35 }));
     capDome.position.set(0, 1.25, -0.02); headPivot.add(capDome);
-    const capVisor = new THREE.Mesh(makeBeveledBox(1.24, 0.11, 0.74, 0.04), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.30 }));
+    const capVisor = new THREE.Mesh(makeBeveledBox(1.24, 0.11, 0.74, 0.04), new THREE.MeshPhysicalMaterial({ color: 0x1e293b, roughness: 0.24, clearcoat: IS_BEFORE ? 0 : 0.45 }));
     capVisor.position.set(0, 1.14, 0.52); capVisor.rotation.x = 0.12; headPivot.add(capVisor);
     const capLogo = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.08), new THREE.MeshBasicMaterial({ color: 0x22ff22 }));
     capLogo.position.set(0, 1.26, 0.68); headPivot.add(capLogo);
 
-    const earMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.4 });
+    const earMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.22, metalness: 0.55 });
     const glowRingMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
     for (const ex of [-0.70, 0.70]) {
       const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.18, 16), earMat);
@@ -833,7 +1124,7 @@ function buildRobloxHero({ shirtColor = "#0CFC0C", isGhost = false, ghostOpacity
       ring.rotation.y = Math.PI / 2; ring.position.set(ex + (ex > 0 ? 0.095 : -0.095), 0.66, 0); headPivot.add(ring);
     }
 
-    const pack = new THREE.Mesh(makeBeveledBox(1.48, 1.56, 0.58, 0.08), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
+    const pack = new THREE.Mesh(makeBeveledBox(1.48, 1.56, 0.58, 0.08), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42 }));
     pack.position.set(0, 0.05, -0.78); pack.castShadow = true; torso.add(pack);
     const packStripe = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.22, 0.06), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
     packStripe.position.set(0, 0.22, -1.08); torso.add(packStripe);
@@ -855,7 +1146,7 @@ function buildRobloxHero({ shirtColor = "#0CFC0C", isGhost = false, ghostOpacity
 
     const uMesh = new THREE.Mesh(makeBeveledBox(w, hUpper, d, 0.06), uMat);
     uMesh.position.y = isArm ? -0.22 : -0.46;
-    uMesh.castShadow = !isGhost; hip.add(uMesh);
+    uMesh.castShadow = !isLegacyGhost; uMesh.receiveShadow = true; hip.add(uMesh);
 
     const elbow = new THREE.Group();
     elbow.position.set(0, isArm ? -0.66 : -0.92, 0);
@@ -863,7 +1154,7 @@ function buildRobloxHero({ shirtColor = "#0CFC0C", isGhost = false, ghostOpacity
 
     const lMesh = new THREE.Mesh(makeBeveledBox(w * 0.92, hLower, d * 0.92, 0.055), lMat);
     lMesh.position.y = -hLower / 2;
-    lMesh.castShadow = !isGhost; elbow.add(lMesh);
+    lMesh.castShadow = !isLegacyGhost; lMesh.receiveShadow = true; elbow.add(lMesh);
 
     const wrist = new THREE.Group();
     wrist.position.set(0, -hLower, 0);
@@ -871,10 +1162,10 @@ function buildRobloxHero({ shirtColor = "#0CFC0C", isGhost = false, ghostOpacity
 
     if (isArm) {
       const hand = new THREE.Mesh(makeBeveledBox(w * 0.82, hEnd, d * 0.82, 0.06), skinMat);
-      hand.position.y = -hEnd / 2; hand.castShadow = !isGhost; wrist.add(hand);
+      hand.position.y = -hEnd / 2; hand.castShadow = !isLegacyGhost; wrist.add(hand);
     } else {
       const upper = new THREE.Mesh(makeBeveledBox(w * 0.94, 0.18, 1.12, 0.04), shoeUpperMat);
-      upper.position.set(0, -0.09, 0.08); upper.castShadow = !isGhost; wrist.add(upper);
+      upper.position.set(0, -0.09, 0.08); upper.castShadow = !isLegacyGhost; wrist.add(upper);
       const sole = new THREE.Mesh(makeBeveledBox(w * 0.98, 0.10, 1.18, 0.03), shoeSoleMat);
       sole.position.set(0, -0.23, 0.08); wrist.add(sole);
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(w * 1.0, 0.05, 0.9), shoeStripeMat);
@@ -920,7 +1211,7 @@ scene.add(hero.root);
 const phoneCanvas = document.createElement("canvas");
 phoneCanvas.width = 256; phoneCanvas.height = 512;
 const phoneCtx = phoneCanvas.getContext("2d");
-const phoneTex = new THREE.CanvasTexture(phoneCanvas);
+const phoneTex = configureTextureAniso(new THREE.CanvasTexture(phoneCanvas), MAX_ANISO);
 phoneTex.colorSpace = THREE.SRGBColorSpace;
 let lastPhoneMode = "";
 function drawPhoneScreen(mode) {
@@ -946,7 +1237,10 @@ function drawPhoneScreen(mode) {
 drawPhoneScreen("23:59");
 
 const phoneGroup = new THREE.Group();
-const phoneBody = new THREE.Mesh(makeBeveledBox(0.76, 1.38, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.5 }));
+const phoneBody = new THREE.Mesh(
+  makeBeveledBox(0.76, 1.38, 0.12, 0.03),
+  new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.20, metalness: 0.65, clearcoat: IS_BEFORE ? 0 : 0.6 })
+);
 phoneGroup.add(phoneBody);
 const phoneScreenMat = new THREE.MeshBasicMaterial({ map: phoneTex });
 const phoneScreenFront = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 1.22), phoneScreenMat);
@@ -963,10 +1257,11 @@ doppel.root.position.set(-9.0, 0.25, -1.55);
 doppel.root.rotation.y = 0.08;
 trainGroup.add(doppel.root);
 
+// Shot 5 Commuters: 100% Solid Opaque in AFTER mode (zero internal transparent box ghosting!)
 const ghosts = [
-  buildRobloxHero({ shirtColor: "#ef4444", isGhost: true, ghostOpacity: 0.90, showAccessories: false }),
-  buildRobloxHero({ shirtColor: "#38bdf8", isGhost: true, ghostOpacity: 0.90, showAccessories: false }),
-  buildRobloxHero({ shirtColor: "#facc15", isGhost: true, ghostOpacity: 0.90, showAccessories: false })
+  buildRobloxHero({ shirtColor: "#ef4444", isLegacyGhost: IS_BEFORE, ghostOpacity: 0.90, showAccessories: false }),
+  buildRobloxHero({ shirtColor: "#38bdf8", isLegacyGhost: IS_BEFORE, ghostOpacity: 0.90, showAccessories: false }),
+  buildRobloxHero({ shirtColor: "#facc15", isLegacyGhost: IS_BEFORE, ghostOpacity: 0.90, showAccessories: false })
 ];
 ghosts.forEach((g, idx) => {
   g.root.position.set(-4.6 + idx * 4.6, -0.2, -1.6);
@@ -975,7 +1270,9 @@ ghosts.forEach((g, idx) => {
   ghostCar.add(g.root);
 });
 
+// ---------------------------------------------------------------------------
 // 8. Smooth Quintic Camera Curves + Organic Handheld Sway + Multi-Joint Animation
+// ---------------------------------------------------------------------------
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
@@ -1020,7 +1317,6 @@ function evaluateAt(t) {
       fov = lerp(46, 36, k); roll = lerp(4, 7, k);
     } else {
       const k = easeOut(clamp01((ct - 19.220) / 0.78));
-      // Technique 6: Dramatic Controlled Camera Pullback on climax scream!
       cx = lerp(-2.7, -2.1, k); cy = lerp(3.75, 3.82, k); cz = lerp(4.4, 5.4, k);
       lx = lerp(-5.8, -6.1, k); ly = 3.55; lz = lerp(-2.0, -2.4, k);
       fov = lerp(52, 48, k); roll = lerp(-6, -3, k);
@@ -1036,7 +1332,6 @@ function evaluateAt(t) {
     roll = lerp(s.r0, s.r1, e);
   }
 
-  // Organic multi-octave handheld sway + event-only vibration (zero mechanical 47Hz jitter!)
   const swayAmt = s.sway || 0.015;
   const vibAmt = s.vib || 0;
   const sx = Math.sin(ct * 2.1) * swayAmt + Math.sin(ct * 4.7) * (swayAmt * 0.45) + Math.sin(ct * 34.0) * vibAmt;
@@ -1049,32 +1344,31 @@ function evaluateAt(t) {
   camera.rotateZ((roll * Math.PI) / 180);
   camLight.position.set(cx, cy + 0.6, cz + 0.5);
 
-  // Dynamic Texel-Snapped 1536x1536 Shadows follow active scene target cleanly
-  updateDynamicShadows(keySun, lx, lz, 18);
-
-  // Animated environment water ripples & overhead drifting clouds
-  puddle.update(ct);
-  skylight.update(ct);
+  if (!IS_BEFORE) {
+    updateDynamicShadows(keySun, lx, lz, 16);
+    puddle.update(ct);
+    skylight.update(ct);
+  }
 
   let blurOp = 0;
   const elFromShot = ct - s.t0;
   if (elFromShot < s.whip) {
-    blurOp = 0.72 * Math.pow(1 - elFromShot / s.whip, 2);
+    blurOp = 0.65 * Math.pow(1 - elFromShot / s.whip, 2);
   } else if (ct >= 19.200 && ct < 19.320) {
-    blurOp = 0.80 * Math.pow(1 - (ct - 19.200) / 0.12, 2);
+    blurOp = 0.72 * Math.pow(1 - (ct - 19.200) / 0.12, 2);
   }
   whipEl.style.opacity = blurOp.toFixed(3);
 
   const coldT = clamp01((ct - 15.520) / 0.28);
-  const brightCol = new THREE.Color(0x162b4a);
-  const dreadCol = new THREE.Color(0x071222);
+  const brightCol = new THREE.Color(IS_BEFORE ? 0x162b4a : 0x0b172a);
+  const dreadCol = new THREE.Color(0x040b18);
   const curBg = brightCol.clone().lerp(dreadCol, coldT);
   scene.background = curBg;
   scene.fog.color.copy(curBg);
-  scene.fog.density = lerp(0.0068, 0.014, coldT);
+  scene.fog.density = lerp(IS_BEFORE ? 0.0085 : 0.0072, 0.015, coldT);
 
-  hemi.intensity = lerp(0.86, 0.58, coldT);
-  keySun.intensity = lerp(1.48, 0.92, coldT);
+  hemi.intensity = lerp(IS_BEFORE ? 0.90 : 0.34, IS_BEFORE ? 0.60 : 0.20, coldT);
+  keySun.intensity = lerp(IS_BEFORE ? 1.48 : 2.45, IS_BEFORE ? 0.92 : 1.35, coldT);
   vigEl.style.opacity = lerp(0.14, 0.40, coldT).toFixed(3);
 
   if (ct < 3.45) drawTimerBoard("00:10");
@@ -1084,16 +1378,29 @@ function evaluateAt(t) {
   throttleLever.rotation.z = -0.45 + Math.sin(ct * 8.0) * 0.10;
   emptyChair.rotation.y = Math.sin(ct * 2.2) * 0.16;
 
-  const ghostAlpha = ct >= 5.273 && ct < 7.10 ? Math.max(0.08, 1.0 - smooth5(clamp01((ct - 5.85) / 1.05)) * 0.92) : 0.90;
-  ghosts.forEach((g, idx) => {
-    g.root.position.y = -0.2 + (1 - ghostAlpha) * 0.95;
-    g.root.traverse((obj) => {
-      if (obj.isMesh && obj.material && obj.material.transparent) {
-        obj.material.opacity = ghostAlpha;
-      }
+  // Commuters in Shot 5: crisp solid Roblox silhouettes + flickering/dimming cabin light (NO transparent double boxes!)
+  if (IS_BEFORE) {
+    const ghostAlpha = ct >= 5.273 && ct < 7.10 ? Math.max(0.08, 1.0 - smooth5(clamp01((ct - 5.85) / 1.05)) * 0.92) : 0.90;
+    ghosts.forEach((g, idx) => {
+      g.root.position.y = -0.2 + (1 - ghostAlpha) * 0.95;
+      g.root.traverse((obj) => {
+        if (obj.isMesh && obj.material && obj.material.transparent) {
+          obj.material.opacity = ghostAlpha;
+        }
+      });
+      g.torso.rotation.y = Math.sin(ct * 2.2 + idx) * 0.12;
     });
-    g.torso.rotation.y = Math.sin(ct * 2.2 + idx) * 0.12;
-  });
+  } else {
+    const inGhostCar = ct >= 5.273 && ct < 7.10;
+    const dimT = inGhostCar ? smooth5(clamp01((ct - 6.05) / 0.85)) : 0;
+    gLight.intensity = lerp(3.4, 0.22, dimT);
+    gRimLight.intensity = lerp(1.5, 0.45, dimT);
+    ghosts.forEach((g, idx) => {
+      g.root.position.y = -0.2;
+      g.torso.rotation.y = Math.sin(ct * 2.0 + idx * 0.9) * 0.10;
+      g.headPivot.rotation.y = Math.sin(ct * 1.4 + idx) * 0.12;
+    });
+  }
 
   if (ct < 7.45) drawPhoneScreen("23:59");
   else if (ct < 7.95) drawPhoneScreen("midnight");
@@ -1128,7 +1435,9 @@ function evaluateAt(t) {
     trainX = 0;
   }
   trainGroup.position.x = trainX;
-  trainBeamLight.intensity = (ct >= 10.080 && ct < 12.400) ? lerp(18, 2.2, clamp01((ct - 11.2) / 1.2)) : 0;
+  const beamOn = ct >= 9.95 && ct < 12.50;
+  headlightFX.forEach((fx) => { fx.visible = beamOn; });
+  trainBeamLight.intensity = (ct >= 10.080 && ct < 12.400) ? lerp(20, 2.4, clamp01((ct - 11.2) / 1.2)) : 0;
 
   let doorSlide = 0;
   if (ct >= 11.350 && ct < 12.600) {
@@ -1139,7 +1448,6 @@ function evaluateAt(t) {
   doorLeft.position.x = -1.2 - doorSlide;
   doorRight.position.x = 1.2 + doorSlide;
 
-  // Low Threshold Mist Wisps (cleanly frames cabin interior without washing out!)
   steamWisps.forEach((sp, i) => {
     if (ct >= 11.35 && ct < 12.90) {
       const k = clamp01((ct - 11.35 - i * 0.03) / 1.45);
@@ -1147,7 +1455,7 @@ function evaluateAt(t) {
       sp.position.y = 0.16 + ek * (0.75 + (i % 3) * 0.22);
       sp.position.x = (-2.2 + i * 0.48) + Math.sin(ct * 3 + i) * 0.16;
       sp.scale.setScalar(0.70 + ek * 1.15);
-      sp.material.opacity = (i % 2 === 0 ? 0.24 : 0.16) * Math.sin(k * Math.PI);
+      sp.material.opacity = (i % 2 === 0 ? 0.22 : 0.14) * Math.sin(k * Math.PI);
     } else {
       sp.material.opacity = 0;
     }
@@ -1158,7 +1466,7 @@ function evaluateAt(t) {
 
   if (ct < 15.520) {
     cabinLight.color.setHex(0xffe8ba);
-    cabinLight.intensity = 2.1;
+    cabinLight.intensity = 2.2;
     warmCabinMat.emissive.setHex(0xffe4a0);
     window9Mat.opacity = 0.34;
     seat9Spot.intensity = 0;
@@ -1170,7 +1478,6 @@ function evaluateAt(t) {
     seat9Spot.intensity = ct >= 18.440 ? 6.5 : 0.8;
   }
 
-  // Smooth Continuous Multi-Joint Hero Animation (No Stiff Robotic Poses!)
   const breath = Math.sin(ct * 3.1) * 0.032;
   const weightSway = Math.sin(ct * 1.55) * 0.025;
   const blink = (ct >= 1.75 && ct <= 1.87) || (ct >= 7.75 && ct <= 7.87) || (ct >= 13.70 && ct <= 13.82);
@@ -1225,7 +1532,6 @@ function evaluateAt(t) {
     hero.faceRig.draw(blink ? "blink_shut" : "cheerful_open");
     phoneGroup.visible = false;
   } else if (ct < 15.520) {
-    // Smooth 2-Step Heel-Toe Walk Cycle onto the Yellow Tactile Edge (zero sliding!)
     const wt = clamp01((ct - 14.297) / 1.15);
     const sw = Math.sin(wt * Math.PI * 2);
     const liftR = Math.max(0, Math.sin(wt * Math.PI * 2));
