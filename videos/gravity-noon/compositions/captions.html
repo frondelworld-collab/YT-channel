@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Captions — Gravity Turns Off At Noon</title>
+  </head>
+  <body>
+    <template>
+      <style>
+        @import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap");
+        #root {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+        }
+        #caption-slot {
+          position: absolute;
+          left: 0;
+          top: 66%;
+          width: 100%;
+          padding: 0 36px;
+          transform: translateY(-50%);
+          text-align: center;
+        }
+        #caption-word {
+          display: inline-block;
+          font-family: "Montserrat", "Poppins", "Arial Black", sans-serif;
+          font-weight: 800;
+          font-size: 54px;
+          line-height: 1.05;
+          color: #ffffff;
+          -webkit-text-stroke: 5px #000000;
+          paint-order: stroke fill;
+          text-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+          letter-spacing: -0.01em;
+          transform-origin: center center;
+        }
+      </style>
+
+      <div id="root" data-composition-id="captions" data-start="0" data-duration="59.2" data-width="720" data-height="1280" data-fps="60">
+        <div id="caption-slot" data-layout-allow-safe-zone>
+          <span id="caption-word" data-layout-allow-safe-zone>In</span>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+      <script type="module">
+        const WORDS = [{"text":"In","start":0.0,"end":0.1},{"text":"this","start":0.1,"end":0.31},{"text":"valley","start":0.31,"end":0.54},{"text":"the","start":0.61,"end":0.78},{"text":"clock","start":0.78,"end":1.04},{"text":"tower","start":1.04,"end":1.3},{"text":"hasn't","start":1.3,"end":1.59},{"text":"missed","start":1.67,"end":1.92},{"text":"noon","start":1.92,"end":2.13},{"text":"in","start":2.13,"end":2.23},{"text":"three","start":2.23,"end":2.48},{"text":"hundred","start":2.48,"end":2.83},{"text":"years.","start":3.12,"end":3.36},{"text":"Today","start":3.36,"end":3.62},{"text":"it","start":3.62,"end":3.72},{"text":"struck","start":3.72,"end":4.03},{"text":"twelve","start":4.03,"end":4.34},{"text":"and","start":4.34,"end":4.49},{"text":"gravity","start":4.49,"end":4.86},{"text":"turned","start":4.86,"end":5.17},{"text":"off.","start":5.17,"end":5.54},{"text":"It","start":5.54,"end":5.66},{"text":"started","start":5.66,"end":6.08},{"text":"small","start":6.09,"end":6.32},{"text":"in","start":6.42,"end":6.51},{"text":"the","start":6.51,"end":6.69},{"text":"town","start":6.69,"end":6.93},{"text":"square.","start":6.93,"end":7.52},{"text":"Oak","start":7.52,"end":7.68},{"text":"leaves","start":7.68,"end":7.99},{"text":"stopped","start":7.99,"end":8.3},{"text":"falling.","start":8.4,"end":8.92},{"text":"My","start":8.92,"end":9.03},{"text":"mug","start":9.03,"end":9.2},{"text":"floated","start":9.2,"end":9.6},{"text":"straight","start":9.6,"end":10.06},{"text":"off","start":10.06,"end":10.23},{"text":"the","start":10.23,"end":10.4},{"text":"table.","start":10.4,"end":10.9},{"text":"On","start":10.9,"end":11.01},{"text":"the","start":11.01,"end":11.17},{"text":"stone","start":11.17,"end":11.44},{"text":"bridge","start":11.44,"end":11.68},{"text":"the","start":11.78,"end":11.93},{"text":"river","start":11.93,"end":12.2},{"text":"peeled","start":12.2,"end":12.49},{"text":"off","start":12.57,"end":12.69},{"text":"the","start":12.69,"end":12.85},{"text":"rocks","start":12.85,"end":13.12},{"text":"in","start":13.12,"end":13.23},{"text":"shimmering","start":13.23,"end":13.73},{"text":"silver","start":13.73,"end":14.12},{"text":"spheres.","start":14.12,"end":14.61},{"text":"Then","start":14.7,"end":14.94},{"text":"the","start":14.94,"end":15.12},{"text":"wind","start":15.12,"end":15.36},{"text":"shifted","start":15.36,"end":15.77},{"text":"upward.","start":15.77,"end":16.29},{"text":"Benches,","start":16.32,"end":16.81},{"text":"market","start":16.81,"end":17.1},{"text":"crates,","start":17.2,"end":17.58},{"text":"even","start":17.58,"end":17.8},{"text":"the","start":17.8,"end":17.91},{"text":"baker's","start":17.99,"end":18.32},{"text":"red","start":18.41,"end":18.51},{"text":"pickup","start":18.51,"end":18.83},{"text":"lifted","start":18.83,"end":19.15},{"text":"off","start":19.15,"end":19.345},{"text":"the","start":19.345,"end":19.54},{"text":"cobbles.","start":19.54,"end":20.16},{"text":"Villagers","start":20.16,"end":20.63},{"text":"clung","start":20.63,"end":20.92},{"text":"to","start":20.92,"end":20.94},{"text":"fences","start":21.04,"end":21.39},{"text":"and","start":21.39,"end":21.57},{"text":"shutters,","start":21.57,"end":22.15},{"text":"legs","start":22.15,"end":22.39},{"text":"kicking","start":22.39,"end":22.8},{"text":"in","start":22.8,"end":22.88},{"text":"midair.","start":22.91,"end":23.52},{"text":"I","start":23.52,"end":23.57},{"text":"grabbed","start":23.57,"end":23.96},{"text":"a","start":23.96,"end":24.01},{"text":"loose","start":24.01,"end":24.29},{"text":"awning","start":24.29,"end":24.61},{"text":"rope","start":24.61,"end":24.83},{"text":"as","start":24.83,"end":24.94},{"text":"my","start":24.94,"end":25.05},{"text":"green","start":25.05,"end":25.33},{"text":"hoodie","start":25.33,"end":25.66},{"text":"billowed","start":25.66,"end":26.1},{"text":"like","start":26.1,"end":26.32},{"text":"a","start":26.32,"end":26.36},{"text":"sail.","start":26.59,"end":26.84},{"text":"High","start":26.84,"end":27.05},{"text":"above","start":27.05,"end":27.31},{"text":"the","start":27.31,"end":27.46},{"text":"valley,","start":27.49,"end":27.89},{"text":"cottages,","start":27.89,"end":28.41},{"text":"river","start":28.41,"end":28.67},{"text":"spheres","start":28.67,"end":29.04},{"text":"and","start":29.04,"end":29.2},{"text":"pine","start":29.2,"end":29.41},{"text":"trees","start":29.41,"end":29.67},{"text":"drifted","start":29.67,"end":30.06},{"text":"toward","start":30.06,"end":30.36},{"text":"the","start":30.36,"end":30.52},{"text":"clouds.","start":30.52,"end":31.08},{"text":"Nobody","start":31.08,"end":31.39},{"text":"knew","start":31.39,"end":31.59},{"text":"why","start":31.59,"end":31.74},{"text":"until","start":31.74,"end":31.99},{"text":"I","start":31.99,"end":32.04},{"text":"looked","start":32.04,"end":32.35},{"text":"above","start":32.35,"end":32.6},{"text":"the","start":32.6,"end":32.67},{"text":"clock","start":32.75,"end":33.0},{"text":"tower","start":33.0,"end":33.25},{"text":"roof.","start":33.25,"end":33.68},{"text":"The","start":33.68,"end":33.84},{"text":"golden","start":33.87,"end":34.19},{"text":"pendulum","start":34.19,"end":34.65},{"text":"had","start":34.65,"end":34.82},{"text":"snapped","start":34.82,"end":35.21},{"text":"free","start":35.22,"end":35.45},{"text":"from","start":35.45,"end":35.68},{"text":"its","start":35.68,"end":35.85},{"text":"cradle.","start":35.85,"end":36.39},{"text":"It","start":36.4,"end":36.5},{"text":"hovered","start":36.5,"end":36.85},{"text":"over","start":36.85,"end":37.02},{"text":"the","start":37.05,"end":37.18},{"text":"spire","start":37.28,"end":37.45},{"text":"like","start":37.45,"end":37.65},{"text":"a","start":37.65,"end":37.7},{"text":"second","start":37.7,"end":37.99},{"text":"sun,","start":38.07,"end":38.25},{"text":"pulling","start":38.25,"end":38.6},{"text":"the","start":38.6,"end":38.75},{"text":"entire","start":38.75,"end":39.04},{"text":"world","start":39.04,"end":39.23},{"text":"upward.","start":39.6,"end":39.8},{"text":"I","start":39.8,"end":39.85},{"text":"kicked","start":39.85,"end":40.17},{"text":"off","start":40.17,"end":40.33},{"text":"a","start":40.33,"end":40.35},{"text":"floating","start":40.41,"end":40.81},{"text":"hay","start":40.81,"end":40.97},{"text":"cart,","start":40.97,"end":41.28},{"text":"lunged","start":41.28,"end":41.6},{"text":"through","start":41.6,"end":41.98},{"text":"the","start":41.98,"end":42.14},{"text":"wind","start":42.14,"end":42.35},{"text":"and","start":42.35,"end":42.51},{"text":"slammed","start":42.51,"end":42.64},{"text":"it","start":42.64,"end":43.02},{"text":"back","start":43.02,"end":43.2},{"text":"inside.","start":43.2,"end":43.8},{"text":"Click.","start":43.8,"end":44.8},{"text":"For","start":44.8,"end":44.94},{"text":"one","start":44.94,"end":45.08},{"text":"heartbeat","start":45.08,"end":45.51},{"text":"the","start":45.51,"end":45.58},{"text":"sky","start":45.68,"end":45.79},{"text":"held","start":45.79,"end":45.98},{"text":"still.","start":45.98,"end":46.39},{"text":"Then","start":46.4,"end":46.64},{"text":"gravity","start":46.64,"end":47.06},{"text":"slammed","start":47.06,"end":47.48},{"text":"back.","start":47.48,"end":47.92},{"text":"Water","start":47.92,"end":48.18},{"text":"thundered","start":48.18,"end":48.65},{"text":"into","start":48.65,"end":48.86},{"text":"the","start":48.86,"end":49.02},{"text":"riverbed.","start":49.02,"end":49.64},{"text":"Leaves","start":49.64,"end":49.96},{"text":"rained","start":49.96,"end":50.26},{"text":"down","start":50.29,"end":50.42},{"text":"like","start":50.52,"end":50.72},{"text":"green","start":50.72,"end":50.99},{"text":"snow.","start":50.99,"end":51.4},{"text":"We","start":51.4,"end":51.52},{"text":"tumbled","start":51.52,"end":51.94},{"text":"into","start":51.95,"end":52.18},{"text":"soft","start":52.28,"end":52.43},{"text":"hay,","start":52.43,"end":52.73},{"text":"cheering.","start":52.73,"end":53.4},{"text":"People","start":53.44,"end":53.73},{"text":"thought","start":53.73,"end":54.06},{"text":"it","start":54.09,"end":54.16},{"text":"was","start":54.16,"end":54.22},{"text":"over.","start":54.32,"end":54.68},{"text":"Until","start":54.52,"end":54.68},{"text":"the","start":54.68,"end":54.83},{"text":"clock","start":54.83,"end":55.08},{"text":"ticked","start":55.08,"end":55.38},{"text":"12:01","start":55.38,"end":55.98},{"text":"and","start":55.98,"end":56.13},{"text":"the","start":56.13,"end":56.27},{"text":"whole","start":56.35,"end":56.53},{"text":"mountain","start":56.53,"end":56.93},{"text":"behind","start":56.93,"end":57.23},{"text":"town","start":57.23,"end":57.4},{"text":"started","start":57.4,"end":57.52},{"text":"to","start":57.52,"end":57.9},{"text":"rise.","start":57.9,"end":58.24}];
+        const capSlot = document.getElementById("caption-slot");
+        const capWord = document.getElementById("caption-word");
+
+        function updateCaptions(time) {
+          let active = null;
+          for (const w of WORDS) {
+            if (time >= w.start && time < w.end) { active = w; break; }
+          }
+          if (active) {
+            const el = time - active.start;
+            let sc = 1.0;
+            if (el < 0.025) sc = 0.90 + (el / 0.025) * 0.14;
+            else if (el < 0.05) sc = 1.04 - ((el - 0.025) / 0.025) * 0.04;
+            capWord.textContent = active.text;
+            capWord.style.transform = `scale(${sc.toFixed(3)})`;
+            capSlot.style.visibility = "visible";
+          } else {
+            capWord.textContent = "";
+            capSlot.style.visibility = "hidden";
+          }
+        }
+
+        window.__timelines = window.__timelines || {};
+        const state = { t: 0 };
+        const tl = gsap.timeline({ paused: true, onUpdate: () => updateCaptions(state.t) });
+        tl.to(state, { t: 59.2, duration: 59.2, ease: "none" }, 0);
+        window.__timelines["captions"] = tl;
+        window.addEventListener("hf-seek", (e) => updateCaptions(e.detail.time));
+        updateCaptions(0);
+      </script>
+    </template>
+  </body>
+</html>

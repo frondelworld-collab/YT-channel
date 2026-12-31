@@ -1,0 +1,11 @@
+{
+  "name": "gravity-noon-short",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.81 preview",
+    "lint": "npx --yes hyperframes@0.10.81 lint",
+    "check": "npx --yes hyperframes@0.10.81 check",
+    "render": "npx --yes hyperframes@0.10.81 render --quality delivery -o out.mp4"
+  }
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Scene 3D — Gravity Turns Off At Noon</title>
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          background: #7cc4fa;
+        }
+        #three-layer {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          display: block;
+          transition: none;
+        }
+        #whip-blur {
+          position: absolute;
+          inset: -6%;
+          pointer-events: none;
+          display: none;
+          opacity: 0;
+          background: repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.08) 0px,
+            rgba(255, 255, 255, 0.0) 18px
+          );
+          transform: scaleX(1.12);
+        }
+        #cinema-vignette {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          opacity: 0.14;
+          background: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0) 58%, rgba(8, 16, 30, 0.65) 100%);
+        }
+      </style>
+
+      <div id="root" data-composition-id="scene-3d" data-start="0" data-duration="59.2" data-width="720" data-height="1280" data-fps="60">
+        <canvas id="three-layer" data-layout-allow-overflow></canvas>
+        <div id="whip-blur" data-layout-allow-overflow></div>
+        <div id="cinema-vignette" data-layout-allow-overflow></div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+      <script type="module" src="./scripts/open-world.js"></script>
+    </template>
+  </body>
+</html>

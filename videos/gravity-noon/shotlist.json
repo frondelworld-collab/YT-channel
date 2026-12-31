@@ -1,0 +1,171 @@
+{
+  "title": "Gravity Turns Off At Noon",
+  "aspect": "9:16",
+  "resolution": [720, 1280],
+  "fps": 60,
+  "durationSec": 59.2,
+  "shots": [
+    {
+      "id": 1,
+      "name": "hook_valley_clocktower",
+      "start": 0.0,
+      "end": 3.55,
+      "camera": "Sweeping crane push-in from wide sunlit valley bridge toward glowing 12:00 clocktower face",
+      "fov": 44,
+      "dutchDeg": 0
+    },
+    {
+      "id": 2,
+      "name": "strike_twelve_anomaly",
+      "start": 3.55,
+      "end": 5.55,
+      "camera": "Low-angle snap-tilt up clocktower belfry as minute hand locks vertical at 12:00 and golden ring ripples outward",
+      "fov": 40,
+      "dutchDeg": -7
+    },
+    {
+      "id": 3,
+      "name": "square_oak_leaves",
+      "start": 5.55,
+      "end": 8.90,
+      "camera": "Medium tracking glide through town square past green hero as falling oak leaves freeze and slowly reverse upward",
+      "fov": 42,
+      "dutchDeg": 2
+    },
+    {
+      "id": 4,
+      "name": "floating_coffee_mug",
+      "start": 8.90,
+      "end": 11.15,
+      "camera": "Intimate tabletop close-up as ceramic mug and coffee globules float straight up past hero's wide-eyed face",
+      "fov": 36,
+      "dutchDeg": 4
+    },
+    {
+      "id": 5,
+      "name": "bridge_silver_spheres",
+      "start": 11.15,
+      "end": 15.05,
+      "camera": "Scenic 3/4 bridge glide capturing planar reflection giving way to 32 mirror-silver water spheres lifting over stone arches",
+      "fov": 45,
+      "dutchDeg": -4
+    },
+    {
+      "id": 6,
+      "name": "upward_wind_props",
+      "start": 15.05,
+      "end": 20.30,
+      "camera": "Dynamic diagonal track across market plaza as park benches, wooden crates, and the baker's red pickup truck lift skyward",
+      "fov": 46,
+      "dutchDeg": 9
+    },
+    {
+      "id": 7,
+      "name": "villagers_clinging",
+      "start": 20.30,
+      "end": 23.55,
+      "camera": "Whip-pan low angle past timber cottages where villagers grip wooden fence posts and shutters with kicking legs",
+      "fov": 43,
+      "dutchDeg": -10
+    },
+    {
+      "id": 8,
+      "name": "hero_awning_sail",
+      "start": 23.55,
+      "end": 26.90,
+      "camera": "Hero mid-close-up clinging one-handed to baker stall rope as green hoodie puffs and legs trail in upward gale",
+      "fov": 40,
+      "dutchDeg": 11
+    },
+    {
+      "id": 9,
+      "name": "grand_valley_pullback",
+      "start": 26.90,
+      "end": 31.20,
+      "camera": "Signature Wuiby massive aerial pullback revealing floating cottages, river spheres, pines, truck, and tiny green hero against clouds",
+      "fov": 52,
+      "dutchDeg": 0
+    },
+    {
+      "id": 10,
+      "name": "spire_reveal_pendulum",
+      "start": 31.20,
+      "end": 36.40,
+      "camera": "Dramatic tilt-up behind hero pointing toward shattered clocktower spire where golden brass pendulum snaps free",
+      "fov": 42,
+      "dutchDeg": -8
+    },
+    {
+      "id": 11,
+      "name": "pendulum_second_sun",
+      "start": 36.40,
+      "end": 39.80,
+      "camera": "Low hero orbit around glowing golden pendulum radiating amber bloom like a second sun above rising valley",
+      "fov": 44,
+      "dutchDeg": 6
+    },
+    {
+      "id": 12,
+      "name": "haycart_lunge_slam",
+      "start": 39.80,
+      "end": 43.85,
+      "camera": "Fast action pursuit behind hero leaping off floating hay cart and slamming pendulum back into bell frame",
+      "fov": 48,
+      "dutchDeg": 12
+    },
+    {
+      "id": 13,
+      "name": "click_frozen_heartbeat",
+      "start": 43.85,
+      "end": 46.45,
+      "camera": "Dead-still macro freeze on latched brass cradle and suspended dust/water spheres during 1s silent pause",
+      "fov": 35,
+      "dutchDeg": 0
+    },
+    {
+      "id": 14,
+      "name": "gravity_crash_rain",
+      "start": 46.45,
+      "end": 51.45,
+      "camera": "Sweeping downward plunge from sky following crashing water spheres exploding into river + green leaf rain",
+      "fov": 47,
+      "dutchDeg": -5
+    },
+    {
+      "id": 15,
+      "name": "hay_bales_cheering",
+      "start": 51.45,
+      "end": 54.65,
+      "camera": "Warm plaza hero group shot landing onto soft hay bales surrounded by cheering villagers and settled sunlit cobbles",
+      "fov": 40,
+      "dutchDeg": 0
+    },
+    {
+      "id": 16,
+      "name": "twist_1201_mountain_rise",
+      "start": 54.65,
+      "end": 59.20,
+      "camera": "Snap whip from 12:01 clock dial out to wide town silhouette as entire jagged mountain behind town shears upward into sky",
+      "fov": 46,
+      "dutchDeg": -9
+    }
+  ],
+  "sfxCues": [
+    {"time": 3.72, "type": "clock_chime_heavy"},
+    {"time": 4.50, "type": "gravity_off_whoosh"},
+    {"time": 9.15, "type": "mug_lift_chime"},
+    {"time": 12.15, "type": "water_peel_shimmer"},
+    {"time": 15.10, "type": "wind_surge_up"},
+    {"time": 18.60, "type": "truck_creak_lift"},
+    {"time": 24.10, "type": "rope_snap_whip"},
+    {"time": 34.80, "type": "metal_snap_clang"},
+    {"time": 37.60, "type": "pendulum_solar_hum"},
+    {"time": 42.50, "type": "slam_impact_metallic"},
+    {"time": 43.80, "type": "latch_click_sharp"},
+    {"time": 46.60, "type": "gravity_crash_boom"},
+    {"time": 48.10, "type": "river_thunder_splash"},
+    {"time": 51.90, "type": "hay_land_thud_cheer"},
+    {"time": 55.15, "type": "clock_tick_1201"},
+    {"time": 56.20, "type": "mountain_rumble_sub"}
+  ]
+}
